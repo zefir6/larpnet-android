@@ -17,7 +17,7 @@ sealed interface RegisterStep {
     data object Form : RegisterStep
     data class Code(val id: String, val email: String, val approvalRequired: Boolean) : RegisterStep
     data object ApprovalPending : RegisterStep
-    /** Confirmed, but log in the normal way (link clicked, or no token for this app). */
+    /** Active, but log in the normal way (link clicked, or no token for this app). */
     data object LogIn : RegisterStep
     data object LoggedIn : RegisterStep
 }
@@ -65,6 +65,9 @@ class RegisterViewModel(
         viewModelScope.launch {
             val form = RegistrationForm(displayName, username, email, password, reason, agreed)
             when (val result = repository.register(instanceUrl, form)) {
+                RegisterResult.LoggedIn -> step = RegisterStep.LoggedIn
+                RegisterResult.ApprovalPending -> step = RegisterStep.ApprovalPending
+                RegisterResult.LogIn -> step = RegisterStep.LogIn
                 is RegisterResult.Started -> {
                     password = ""
                     passwordRepeat = ""

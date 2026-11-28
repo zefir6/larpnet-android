@@ -23,7 +23,16 @@ data class RegistrationForm(
 )
 
 sealed interface RegisterResult {
-    /** Account created, unconfirmed; the code is on its way to [email]. */
+    /** Account created and active; the server handed us a token, so the person is logged in. */
+    data object LoggedIn : RegisterResult
+
+    /** Account created; an admin has to approve it before it can log in. */
+    data object ApprovalPending : RegisterResult
+
+    /** Account created and active, but no token for this app (rare): log in the normal way. */
+    data object LogIn : RegisterResult
+
+    /** Older servers: account created, unconfirmed; the code is on its way to [email]. */
     data class Started(val id: String, val email: String, val approvalRequired: Boolean) : RegisterResult
 
     /** [useWebsite]: this device can't prove the app is genuine -- offer the web form instead. */
@@ -99,7 +108,15 @@ class RegistrationRepository(
                     "integrity_token" to token,
                 ),
             )
-            RegisterResult.Started(started.id, started.email.ifBlank { form.email.trim() }, started.approvalRequired)
+            when {
+                !started.accessToken.isNullOrBlank() -> {
+                    tokenStore.accessToken = started.accessToken
+                    RegisterResult.LoggedIn
+                }
+                started.status == "approval_pending" -> RegisterResult.ApprovalPending
+                started.status == "confirmed" -> RegisterResult.LogIn
+                else -> RegisterResult.Started(started.id, started.email.ifBlank { form.email.trim() }, started.approvalRequired)
+            }
         } catch (e: HttpException) {
             val error = errorOf(e)
             RegisterResult.Failed(error?.description, useWebsite = error?.error == "attestation_failed")

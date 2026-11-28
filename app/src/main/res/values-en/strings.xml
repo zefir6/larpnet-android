@@ -371,8 +371,8 @@
     <string name="register_code_resent">We sent a new email. The previous code no longer works.</string>
     <string name="register_link_used">I clicked the link in the email</string>
     <string name="register_spam_hint">No email? Check your spam folder. Unconfirmed accounts are deleted after 48 hours.</string>
-    <string name="register_approval_pending">Email address confirmed. Your account now waits for approval by an admin — you\'ll get an email when it\'s approved. Then log in.</string>
-    <string name="register_confirmed_log_in">Email address confirmed, your account is active. Log in.</string>
+    <string name="register_approval_pending">Account created. It now waits for approval by an admin — you\'ll get an email when it\'s approved. Then log in.</string>
+    <string name="register_confirmed_log_in">Your account is active. Log in.</string>
     <string name="register_error_generic">Couldn\'t create the account. Check your connection and try again.</string>
     <string name="register_error_attestation">This app couldn\'t be verified on this device. Please create your account on the website.</string>
 </resources>

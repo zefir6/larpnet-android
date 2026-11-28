@@ -10,12 +10,18 @@ data class RegistrationChallenge(
     @SerialName("expires_in") val expiresIn: Int = 600,
 )
 
-/** POST /api/v1/accounts -- the account exists, unconfirmed, until the emailed code is entered. */
+/**
+ * POST /api/v1/accounts. Current servers create the account at once: [status] is `confirmed`
+ * (with [accessToken] for this app) or `approval_pending`. Older servers answered with only
+ * [id] and sent a code by email, to be entered through /confirm.
+ */
 @Serializable
 data class RegistrationStarted(
-    val id: String,
+    val status: String = "",
+    val id: String = "",
     val email: String = "",
     @SerialName("approval_required") val approvalRequired: Boolean = false,
+    @SerialName("access_token") val accessToken: String? = null,
 )
 
 /**
