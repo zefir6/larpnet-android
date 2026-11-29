@@ -54,6 +54,25 @@ class TokenStore(context: Context) {
      * access token once approved (RegistrationRepository.checkApproval) -- no browser login.
      * Only valid with this install's [clientId]/[clientSecret] for [instanceBaseUrl].
      */
+    /**
+     * Set while the app acts as one of the person's groups or pages
+     * ([pl.larpnet.android.data.repository.LinkedAccountsRepository]): that account's token for
+     * this app. [accessToken] stays the person's own -- chat and push keep using it -- while
+     * ordinary API calls use [apiToken].
+     */
+    var actingAccessToken: String?
+        get() = prefs.getString(KEY_ACTING_ACCESS_TOKEN, null)
+        set(value) = prefs.edit().putString(KEY_ACTING_ACCESS_TOKEN, value).apply()
+
+    /** The group or page acted as, JSON of [pl.larpnet.android.data.model.LinkedAccount]. */
+    var actingAccountJson: String?
+        get() = prefs.getString(KEY_ACTING_ACCOUNT, null)
+        set(value) = prefs.edit().putString(KEY_ACTING_ACCOUNT, value).apply()
+
+    /** The token for ordinary API calls: the group's or page's while acting as one. */
+    val apiToken: String?
+        get() = actingAccessToken ?: accessToken
+
     var registrationClaim: String?
         get() = prefs.getString(KEY_REGISTRATION_CLAIM, null)
         set(value) = prefs.edit().putString(KEY_REGISTRATION_CLAIM, value).apply()
@@ -170,6 +189,8 @@ class TokenStore(context: Context) {
     fun clear() {
         prefs.edit()
             .remove(KEY_ACCESS_TOKEN)
+            .remove(KEY_ACTING_ACCESS_TOKEN)
+            .remove(KEY_ACTING_ACCOUNT)
             .remove(KEY_CLIENT_ID)
             .remove(KEY_CLIENT_SECRET)
             .apply()
@@ -187,6 +208,8 @@ class TokenStore(context: Context) {
         private const val KEY_CLIENT_SECRET = "client_secret"
         private const val KEY_ACCESS_TOKEN = "access_token"
         private const val KEY_REGISTRATION_CLAIM = "registration_claim"
+        private const val KEY_ACTING_ACCESS_TOKEN = "acting_access_token"
+        private const val KEY_ACTING_ACCOUNT = "acting_account"
         private const val KEY_MATRIX_DEVICE_ID = "matrix_device_id"
         private const val KEY_MATRIX_SESSION = "matrix_session"
         private const val KEY_MATRIX_SESSION_RESET_VERSION = "matrix_session_reset_version"

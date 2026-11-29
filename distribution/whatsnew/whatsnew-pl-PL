@@ -1,6 +1,5 @@
-Co nowego w 0.38.1:
-- Załóż konto prosto w aplikacji, bez kodu z e-maila. Gdy konto czeka na zatwierdzenie, aplikacja zaloguje cię sama po akceptacji.
-- Linki do Larpnetu i innych serwerów Fediverse otwierają się w aplikacji
-- Dotknięcie powiadomienia o polubieniu lub komentarzu otwiera wpis
-- Do wyboru dźwięk powiadomień czatu
-- Profile Larpnet można otworzyć i skopiować z czatu
+Co nowego w 0.39.0:
+- Grupy i strony: w Ustawieniach utworzysz grupę lub stronę i przełączysz się na nią, żeby pisać jako ona, zmienić jej zdjęcie i opis oraz akceptować członków. Czat i powiadomienia zostają twoje.
+- Załóż konto prosto w aplikacji, bez kodu z e-maila
+- Linki do Larpnetu i Fediverse otwierają się w aplikacji
+- Dotknięcie powiadomienia otwiera wpis

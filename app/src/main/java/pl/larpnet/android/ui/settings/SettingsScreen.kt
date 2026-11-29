@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Lock
@@ -145,6 +146,7 @@ fun SettingsScreen(
     onOpenHiddenPosts: () -> Unit = {},
     onOpenBlockedPosts: () -> Unit = {},
     onOpenFollowedThreads: () -> Unit = {},
+    onOpenLinkedAccounts: () -> Unit = {},
     topBar: List<AppDestination> = emptyList(),
     onOpenTopBarDestination: (AppDestination) -> Unit = {},
     onOpenNotifications: () -> Unit = {},
@@ -316,6 +318,12 @@ fun SettingsScreen(
                     }
                     Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                SettingsLinkRow(
+                    icon = Icons.Filled.Groups,
+                    label = stringResource(R.string.linked_title),
+                    hint = null,
+                    onClick = onOpenLinkedAccounts,
+                )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
