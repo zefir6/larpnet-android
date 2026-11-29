@@ -1,7 +1,6 @@
-What's new:
-- Chat now groups messages, adds day separators, timestamps, and unread badges
-- Chat avatars show real profile photos instead of just initials
-- Fixed some contacts' display names not showing correctly in chat
-- Navigation reorganized: notifications get their own icon, and you can now customize the bottom bar, top menu, and a new More tab
-- Chat, Profile, Photo albums, and Media are now reachable from the main navigation
-- Push notifications for new chat messages
+What's new in 0.38.1:
+- Create an account right in the app, no email code. If it needs approval, the app logs you in by itself once approved.
+- Links to Larpnet and other Fediverse servers open in the app
+- Tapping a like or comment notification opens the post
+- Choose the chat notification sound
+- Open and copy Larpnet profiles from chat

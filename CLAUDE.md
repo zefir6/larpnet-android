@@ -64,6 +64,12 @@ blocking, HTML-parser block/inline handling, OAuth back-stack/cancellation fixes
 Do this proactively as part of the same PR/commit that makes the change, without waiting to be
 asked.
 
+Every merge to `main` uploads a Play Console draft whose "Co nowego" / "What's new" text comes from
+`distribution/whatsnew/whatsnew-pl-PL` and `whatsnew-en-US`. In the same PR that bumps
+`versionName`, rewrite both: first line `Co nowego w <versionName>:` / `What's new in
+<versionName>:`, then the user-visible changes since the last Play release, at most 500
+characters each. `scripts/check-whatsnew.sh` fails the PR check and the release otherwise.
+
 ## Testing changes
 
 Before reporting a UI/behavior change as done, build and run the app on the Android emulator

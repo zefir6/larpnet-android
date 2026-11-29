@@ -82,6 +82,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check Play release notes are for this version
+        run: ./scripts/check-whatsnew.sh
+
       - name: Set up JDK 17
         uses: actions/setup-java@v6
         with:
@@ -154,5 +157,6 @@ jobs:
           status: draft
           # One plain-text file per locale (`whatsnew-<locale>`, e.g. `whatsnew-en-US`), no
           # per-versionCode subdirectories -- update these two files as part of the same PR that
-          # bumps versionName, so every release carries real notes instead of going out blank.
+          # bumps versionName. scripts/check-whatsnew.sh (step above, and on every PR) fails unless
+          # their first line names the current versionName.
           whatsNewDirectory: distribution/whatsnew
