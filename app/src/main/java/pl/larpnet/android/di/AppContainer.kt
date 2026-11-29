@@ -20,6 +20,7 @@ import pl.larpnet.android.data.repository.AlbumRepository
 import pl.larpnet.android.data.repository.AuthRepository
 import pl.larpnet.android.data.repository.ConversationRepository
 import pl.larpnet.android.data.repository.LinkRepository
+import pl.larpnet.android.data.repository.LinkedAccountsRepository
 import pl.larpnet.android.data.repository.MediaRepository
 import pl.larpnet.android.data.repository.NotificationRepository
 import pl.larpnet.android.data.repository.ProfileRepository
@@ -71,6 +72,9 @@ class AppContainer(context: Context) {
     val followedThreadsStore = FollowedThreadsStore(tokenStore)
 
     val authInterceptor = AuthInterceptor(tokenStore)
+
+    /** Always the person's own token, also while acting as a group or page (chat, push). */
+    private val personAuthInterceptor = AuthInterceptor(tokenStore, asPerson = true)
 
     /** Forwarded from OAuthRedirectActivity when the OAuth browser redirect lands; collected by LoginViewModel. */
     private val _oauthCallbackEvents = MutableSharedFlow<Uri>(extraBufferCapacity = 1)
@@ -129,6 +133,12 @@ class AppContainer(context: Context) {
      * [authenticatedClient] here: images don't need the Bearer token, and skipping
      * [authInterceptor] means a broken image load can never trigger a spurious forced logout.
      */
+    private val personClient = OkHttpClient.Builder()
+        .addInterceptor(userAgentInterceptor)
+        .addInterceptor(personAuthInterceptor)
+        .addInterceptor(loggingInterceptor)
+        .build()
+
     val imageOkHttpClient: OkHttpClient = OkHttpClient.Builder()
         .addInterceptor(userAgentInterceptor)
         .addInterceptor(loggingInterceptor)
@@ -186,8 +196,25 @@ class AppContainer(context: Context) {
         return api
     }
 
+    private var cachedPersonApi: Pair<String, FriendicaApi>? = null
+
+    /**
+     * Like [friendicaApi], but always with the person's own token, also while acting as a group
+     * or page ([linkedAccountsRepository]): chat, push registration, the group/page list.
+     */
+    fun personApi(): FriendicaApi {
+        val baseUrl = tokenStore.instanceBaseUrl
+            ?: error("personApi() accessed before an instance URL was stored (i.e. before login)")
+        val cached = cachedPersonApi
+        if (cached != null && cached.first == baseUrl) return cached.second
+        val api = retrofitFor(baseUrl, personClient).create(FriendicaApi::class.java)
+        cachedPersonApi = baseUrl to api
+        return api
+    }
+
     val oAuthFlow = OAuthFlow(tokenStore, ::authApi)
-    val matrixRepository = MatrixRepository(context, tokenStore, ::friendicaApi).apply {
+    // Chat always runs as the person, also while acting as a group or page.
+    val matrixRepository = MatrixRepository(context, tokenStore, ::personApi).apply {
         onRoomCaughtUp = { PushNotifications.cancelChat(context, it) }
         onUnreadRoomsChanged = { rooms, at -> PushNotifications.reconcileChat(context, rooms, at) }
     }
@@ -201,7 +228,8 @@ class AppContainer(context: Context) {
     val linkRepository = LinkRepository(::friendicaApi)
     val mediaRepository = MediaRepository(::friendicaApi)
     val conversationRepository = ConversationRepository(::friendicaApi)
-    val pushRepository = PushRepository(::friendicaApi)
+    val pushRepository = PushRepository(::personApi)
+    val linkedAccountsRepository = LinkedAccountsRepository(tokenStore, ::personApi)
     val albumRepository = AlbumRepository(::friendicaApi)
 
     private val gitHubApi: GitHubApi = Retrofit.Builder()

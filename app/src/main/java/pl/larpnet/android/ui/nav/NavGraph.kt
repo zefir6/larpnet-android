@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -73,6 +74,9 @@ import pl.larpnet.android.ui.chat.ChatScreen
 import pl.larpnet.android.ui.chat.ChatThreadScreen
 import pl.larpnet.android.ui.chat.ChatThreadTarget
 import pl.larpnet.android.ui.common.UpdateBanner
+import pl.larpnet.android.ui.groups.ActingAsBanner
+import pl.larpnet.android.ui.groups.CreateLinkedAccountScreen
+import pl.larpnet.android.ui.groups.LinkedAccountsScreen
 import pl.larpnet.android.ui.compose.ComposeScreen
 import pl.larpnet.android.ui.directory.DirectoryScreen
 import pl.larpnet.android.ui.following.FollowedThreadsScreen
@@ -105,6 +109,8 @@ internal object Routes {
     const val OTHER_PROFILE = "profile/{accountId}"
     const val EDIT_PROFILE = "edit_profile"
     const val SETTINGS = "settings"
+    const val LINKED_ACCOUNTS = "linked_accounts"
+    const val CREATE_LINKED_ACCOUNT = "linked_accounts/new/{kind}"
     const val COMPOSE = "compose?replyToId={replyToId}&text={text}"
     const val SEARCH = "search"
     const val MESSAGES = "messages"
@@ -276,6 +282,15 @@ fun LarpnetNavGraph(
         LaunchedEffect(Unit) { appContainer.updateChecker.checkIfDue() }
     }
     val availableUpdate by appContainer.updateChecker.updateAvailable.collectAsState()
+    val actingAs by appContainer.linkedAccountsRepository.actingAs.collectAsState()
+
+    // A group's or page's token stopped working: AuthInterceptor already went back to the person.
+    LaunchedEffect(Unit) {
+        appContainer.authInterceptor.actingEndedEvents.collect {
+            appContainer.linkedAccountsRepository.refreshActing()
+            Toast.makeText(context, R.string.linked_ended, Toast.LENGTH_LONG).show()
+        }
+    }
 
     LaunchedEffect(Unit) {
         appContainer.authInterceptor.forceLogoutEvents.collect {
@@ -420,9 +435,18 @@ fun LarpnetNavGraph(
         },
     ) { padding ->
         Column(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
+            actingAs?.let { acting ->
+                ActingAsBanner(
+                    account = acting,
+                    onBack = { appContainer.linkedAccountsRepository.actAsMe() },
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.primary)
+                        .statusBarsPadding(),
+                )
+            }
             availableUpdate?.let { update ->
                 UpdateBanner(
-                    modifier = Modifier.statusBarsPadding(),
+                    modifier = if (actingAs == null) Modifier.statusBarsPadding() else Modifier,
                     update = update,
                     onDownload = {
                         try {
@@ -443,7 +467,7 @@ fun LarpnetNavGraph(
                 navController = navController,
                 startDestination = startDestination,
                 // The banner already sits below the status bar, so the screen's top bar mustn't add it again.
-                modifier = if (availableUpdate != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
+                modifier = if (availableUpdate != null || actingAs != null) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier,
             ) {
             composable(Routes.LOGIN) {
                 LoginScreen(
@@ -588,7 +612,27 @@ fun LarpnetNavGraph(
                     onOpenHiddenPosts = { navController.navigate(Routes.HIDDEN_POSTS) },
                     onOpenBlockedPosts = { navController.navigate(Routes.BLOCKED_POSTS) },
                     onOpenFollowedThreads = { navController.navigate(Routes.FOLLOWED_THREADS) },
+                    onOpenLinkedAccounts = { navController.navigate(Routes.LINKED_ACCOUNTS) },
                     topBar = topBar, onOpenTopBarDestination = onOpenDestination, onOpenNotifications = onOpenNotifications,
+                )
+            }
+
+            composable(Routes.LINKED_ACCOUNTS) {
+                LinkedAccountsScreen(
+                    onBack = { navController.popBackStack() },
+                    onCreate = { isGroup -> navController.navigate("linked_accounts/new/${if (isGroup) "group" else "page"}") },
+                )
+            }
+
+            composable(
+                Routes.CREATE_LINKED_ACCOUNT,
+                arguments = listOf(navArgument("kind") { type = NavType.StringType }),
+            ) { entry ->
+                CreateLinkedAccountScreen(
+                    isGroup = entry.arguments?.getString("kind") != "page",
+                    onBack = { navController.popBackStack() },
+                    // Switching starts every screen over (MainActivity keys the graph on it).
+                    onDone = {},
                 )
             }
 

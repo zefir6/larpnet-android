@@ -12,6 +12,8 @@ import pl.larpnet.android.data.model.FollowerListResponse
 import pl.larpnet.android.data.model.FriendicaPhoto
 import pl.larpnet.android.data.model.FriendicaPhotoAlbum
 import pl.larpnet.android.data.model.LegacyStatusRef
+import pl.larpnet.android.data.model.LinkedAccount
+import pl.larpnet.android.data.model.LinkedAccountToken
 import pl.larpnet.android.data.model.Instance
 import pl.larpnet.android.data.model.MatrixEncryptionInfo
 import pl.larpnet.android.data.model.MatrixLoginResponse
@@ -386,6 +388,28 @@ interface FriendicaApi {
         @Field("token") token: String,
         @Field("unregister") unregister: Int? = null,
     ): FcmRegistrationResult
+
+    // -- Groups and pages (larpnet) ------------------------------------------
+
+    /**
+     * The person's groups and pages, and ones they were given to manage
+     * (`LarpnetLinkedAccounts.php`). Call through the person's API ([AppContainer.personApi]).
+     */
+    @GET("api/v1/larpnet/linked_accounts")
+    suspend fun linkedAccounts(): List<LinkedAccount>
+
+    /** [type] is one of [LinkedAccount.Kind]'s keys; errors carry `error_description`. */
+    @FormUrlEncoded
+    @POST("api/v1/larpnet/linked_accounts")
+    suspend fun createLinkedAccount(
+        @Field("display_name") displayName: String,
+        @Field("username") username: String,
+        @Field("type") type: String,
+    ): LinkedAccount
+
+    /** A token for this app to act as the group or page. */
+    @POST("api/v1/larpnet/linked_accounts/{uid}/token")
+    suspend fun linkedAccountToken(@Path("uid") uid: String): LinkedAccountToken
 
     // -- Matrix chat -----------------------------------------------------------
 

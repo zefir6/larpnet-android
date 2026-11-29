@@ -1,6 +1,5 @@
-What's new in 0.38.1:
-- Create an account right in the app, no email code. If it needs approval, the app logs you in by itself once approved.
-- Links to Larpnet and other Fediverse servers open in the app
-- Tapping a like or comment notification opens the post
-- Choose the chat notification sound
-- Open and copy Larpnet profiles from chat
+What's new in 0.39.0:
+- Groups and pages: in Settings, create a group or page and switch to it to post as it, change its photo and description, and accept members. Chat and notifications stay yours.
+- Create an account right in the app, no email code
+- Links to Larpnet and the Fediverse open in the app
+- Tapping a notification opens the post

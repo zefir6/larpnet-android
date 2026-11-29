@@ -7,6 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.flow.MutableStateFlow
 import pl.larpnet.android.push.PushNotifications
@@ -37,12 +40,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             LarpnetTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    LarpnetNavGraph(
-                        startDestination = startDestination,
-                        pendingChatRoomId = pendingChatRoomId,
-                        pendingStatusId = pendingStatusId,
-                        pendingLink = pendingLink,
-                    )
+                    // Acting as a group or page (or back as the person) starts every screen over.
+                    val actingAs by appContainer.linkedAccountsRepository.actingAs.collectAsState()
+                    key(actingAs?.uid) {
+                        LarpnetNavGraph(
+                            // Decided again on every switch: the app may have started logged out.
+                            startDestination = if (appContainer.tokenStore.isLoggedIn) "home" else startDestination,
+                            pendingChatRoomId = pendingChatRoomId,
+                            pendingStatusId = pendingStatusId,
+                            pendingLink = pendingLink,
+                        )
+                    }
                 }
             }
         }
