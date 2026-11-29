@@ -22,6 +22,8 @@ data class RegistrationStarted(
     val email: String = "",
     @SerialName("approval_required") val approvalRequired: Boolean = false,
     @SerialName("access_token") val accessToken: String? = null,
+    /** `approval_pending`: trade it at /registration/claim for the token once approved. */
+    val claim: String? = null,
 )
 
 /**

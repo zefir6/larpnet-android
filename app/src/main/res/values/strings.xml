@@ -375,6 +375,11 @@
     <string name="register_spam_hint">Nie ma e-maila? Sprawdź folder ze spamem. Niepotwierdzone konta są usuwane po 48 godzinach.</string>
     <string name="register_approval_pending">Konto założone. Czeka teraz na zatwierdzenie przez administratora — dostaniesz e-mail, gdy to nastąpi. Potem zaloguj się.</string>
     <string name="register_confirmed_log_in">Konto jest aktywne. Zaloguj się.</string>
+    <string name="register_approval_pending_auto">Konto założone. Czeka teraz na zatwierdzenie przez administratora — dostaniesz e-mail, gdy to nastąpi. Aplikacja zaloguje Cię wtedy sama.</string>
+    <string name="register_check_approval">Sprawdź teraz</string>
+    <string name="register_not_approved_yet">Jeszcze nie zatwierdzone. Zalogujemy Cię, gdy tylko to nastąpi.</string>
+    <string name="register_close">Zamknij</string>
+    <string name="login_waits_for_approval">Twoje nowe konto czeka na zatwierdzenie przez administratora. Zalogujemy Cię tutaj, gdy tylko to nastąpi.</string>
     <string name="register_error_generic">Nie udało się założyć konta. Sprawdź połączenie i spróbuj ponownie.</string>
     <string name="register_error_attestation">Nie udało się zweryfikować aplikacji na tym urządzeniu. Załóż konto na stronie.</string>
 </resources>

@@ -49,6 +49,15 @@ class TokenStore(context: Context) {
         get() = prefs.getString(KEY_ACCESS_TOKEN, null)
         set(value) = prefs.edit().putString(KEY_ACCESS_TOKEN, value).apply()
 
+    /**
+     * One-time secret from an in-app registration that waits for admin approval, traded for the
+     * access token once approved (RegistrationRepository.checkApproval) -- no browser login.
+     * Only valid with this install's [clientId]/[clientSecret] for [instanceBaseUrl].
+     */
+    var registrationClaim: String?
+        get() = prefs.getString(KEY_REGISTRATION_CLAIM, null)
+        set(value) = prefs.edit().putString(KEY_REGISTRATION_CLAIM, value).apply()
+
     /** Stable per-device id for the native Matrix chat session, generated once and reused
      * across launches -- see [pl.larpnet.android.data.matrix.MatrixRepository]. Reusing it
      * makes Synapse re-issue a token for the same device rather than registering a new one.
@@ -177,6 +186,7 @@ class TokenStore(context: Context) {
         private const val KEY_CLIENT_ID = "client_id"
         private const val KEY_CLIENT_SECRET = "client_secret"
         private const val KEY_ACCESS_TOKEN = "access_token"
+        private const val KEY_REGISTRATION_CLAIM = "registration_claim"
         private const val KEY_MATRIX_DEVICE_ID = "matrix_device_id"
         private const val KEY_MATRIX_SESSION = "matrix_session"
         private const val KEY_MATRIX_SESSION_RESET_VERSION = "matrix_session_reset_version"

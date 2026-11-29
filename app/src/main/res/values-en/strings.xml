@@ -373,6 +373,11 @@
     <string name="register_spam_hint">No email? Check your spam folder. Unconfirmed accounts are deleted after 48 hours.</string>
     <string name="register_approval_pending">Account created. It now waits for approval by an admin — you\'ll get an email when it\'s approved. Then log in.</string>
     <string name="register_confirmed_log_in">Your account is active. Log in.</string>
+    <string name="register_approval_pending_auto">Account created. It now waits for approval by an admin — you\'ll get an email when it\'s approved. The app logs you in by itself then.</string>
+    <string name="register_check_approval">Check now</string>
+    <string name="register_not_approved_yet">Not approved yet. We\'ll log you in as soon as it is.</string>
+    <string name="register_close">Close</string>
+    <string name="login_waits_for_approval">Your new account waits for approval by an admin. You\'ll be logged in here as soon as it\'s approved.</string>
     <string name="register_error_generic">Couldn\'t create the account. Check your connection and try again.</string>
     <string name="register_error_attestation">This app couldn\'t be verified on this device. Please create your account on the website.</string>
 </resources>

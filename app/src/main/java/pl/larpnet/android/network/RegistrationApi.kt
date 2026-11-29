@@ -44,6 +44,17 @@ interface RegistrationApi {
         @Field("code") code: String,
     ): RegistrationConfirmation
 
+    /** `approval_pending` until an admin approved the account, then `confirmed` with the token;
+     *  410 once the claim is gone (denied, expired, already used). */
+    @FormUrlEncoded
+    @POST("api/v1/larpnet/registration/claim")
+    suspend fun claim(
+        @Header("Accept-Language") language: String,
+        @Field("client_id") clientId: String,
+        @Field("client_secret") clientSecret: String,
+        @Field("claim") claim: String,
+    ): RegistrationConfirmation
+
     @FormUrlEncoded
     @POST("api/v1/larpnet/registration/resend")
     suspend fun resend(
