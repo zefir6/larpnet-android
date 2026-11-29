@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
 import pl.larpnet.android.BuildConfig
 import pl.larpnet.android.data.auth.TokenStore
+import pl.larpnet.android.data.repository.ApprovalCheck
 import pl.larpnet.android.data.repository.ConfirmResult
 import pl.larpnet.android.data.repository.RegisterResult
 import pl.larpnet.android.data.repository.RegistrationForm
@@ -17,13 +18,19 @@ sealed interface RegisterStep {
     data object Form : RegisterStep
     data class Code(val id: String, val email: String, val approvalRequired: Boolean) : RegisterStep
     data object ApprovalPending : RegisterStep
-    /** Confirmed, but log in the normal way (link clicked, or no token for this app). */
+    /** Active, but log in the normal way (link clicked, or no token for this app). */
     data object LogIn : RegisterStep
     data object LoggedIn : RegisterStep
 }
 
 /** A message to show: the server's own text when it sent one, otherwise a generic one. */
-data class RegisterMessage(val serverText: String?, val useWebsite: Boolean = false, val info: Boolean = false)
+data class RegisterMessage(
+    val serverText: String?,
+    val useWebsite: Boolean = false,
+    val info: Boolean = false,
+    /** "Not approved yet" after "Check now". */
+    val waiting: Boolean = false,
+)
 
 class RegisterViewModel(
     private val repository: RegistrationRepository,
@@ -65,6 +72,9 @@ class RegisterViewModel(
         viewModelScope.launch {
             val form = RegistrationForm(displayName, username, email, password, reason, agreed)
             when (val result = repository.register(instanceUrl, form)) {
+                RegisterResult.LoggedIn -> step = RegisterStep.LoggedIn
+                RegisterResult.ApprovalPending -> step = RegisterStep.ApprovalPending
+                RegisterResult.LogIn -> step = RegisterStep.LogIn
                 is RegisterResult.Started -> {
                     password = ""
                     passwordRepeat = ""
@@ -103,6 +113,25 @@ class RegisterViewModel(
         viewModelScope.launch {
             val error = repository.resend(instanceUrl, current.id)
             message = if (error == null) RegisterMessage(null, info = true) else RegisterMessage(error.ifBlank { null })
+            busy = false
+        }
+    }
+
+    /** The waiting-for-approval step can log in by itself (the server gave us a claim). */
+    val canCheckApproval: Boolean get() = repository.hasPendingApproval
+
+    /** "Check now" on the waiting-for-approval step. */
+    fun checkApproval() {
+        if (busy) return
+        busy = true
+        message = null
+        viewModelScope.launch {
+            when (repository.checkApproval()) {
+                ApprovalCheck.LoggedIn -> step = RegisterStep.LoggedIn
+                ApprovalCheck.Waiting -> message = RegisterMessage(null, waiting = true)
+                ApprovalCheck.None -> step = RegisterStep.LogIn
+                ApprovalCheck.Failed -> message = RegisterMessage(null)
+            }
             busy = false
         }
     }

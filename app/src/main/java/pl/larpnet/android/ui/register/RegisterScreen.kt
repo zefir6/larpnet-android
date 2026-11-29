@@ -98,11 +98,12 @@ fun RegisterScreen(onBack: () -> Unit, onLoggedIn: () -> Unit, onLogIn: () -> Un
             viewModel.message?.let { message ->
                 Text(
                     text = when {
+                        message.waiting -> stringResource(R.string.register_not_approved_yet)
                         message.info -> stringResource(R.string.register_code_resent)
                         message.useWebsite -> message.serverText ?: stringResource(R.string.register_error_attestation)
                         else -> message.serverText ?: stringResource(R.string.register_error_generic)
                     },
-                    color = if (message.info) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    color = if (message.info || message.waiting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                 )
                 if (message.useWebsite) {
                     OutlinedButton(onClick = { openInBrowser("register") }, modifier = Modifier.fillMaxWidth()) {
@@ -114,7 +115,11 @@ fun RegisterScreen(onBack: () -> Unit, onLoggedIn: () -> Unit, onLogIn: () -> Un
             when (val step = viewModel.step) {
                 RegisterStep.Form -> RegisterForm(viewModel, onOpenTerms = { openInBrowser("tos") }, onOpenWebsite = { openInBrowser("register") })
                 is RegisterStep.Code -> CodeStep(viewModel, step)
-                RegisterStep.ApprovalPending -> Finished(stringResource(R.string.register_approval_pending), onLogIn = onBack)
+                RegisterStep.ApprovalPending -> if (viewModel.canCheckApproval) {
+                    ApprovalWait(viewModel, onClose = onBack)
+                } else {
+                    Finished(stringResource(R.string.register_approval_pending), onLogIn = onBack)
+                }
                 RegisterStep.LogIn -> Finished(stringResource(R.string.register_confirmed_log_in), onLogIn = onLogIn)
                 RegisterStep.LoggedIn -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             }
@@ -231,6 +236,17 @@ private fun ColumnScope.CodeStep(viewModel: RegisterViewModel, step: RegisterSte
         Text(stringResource(R.string.register_link_used))
     }
     Text(stringResource(R.string.register_spam_hint), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun ApprovalWait(viewModel: RegisterViewModel, onClose: () -> Unit) {
+    Text(stringResource(R.string.register_approval_pending_auto), style = MaterialTheme.typography.bodyLarge)
+    Button(onClick = viewModel::checkApproval, enabled = !viewModel.busy, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.register_check_approval))
+    }
+    TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.register_close))
+    }
 }
 
 @Composable

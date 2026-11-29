@@ -23,11 +23,31 @@ data class RegistrationForm(
 )
 
 sealed interface RegisterResult {
-    /** Account created, unconfirmed; the code is on its way to [email]. */
+    /** Account created and active; the server handed us a token, so the person is logged in. */
+    data object LoggedIn : RegisterResult
+
+    /** Account created; an admin has to approve it before it can log in. */
+    data object ApprovalPending : RegisterResult
+
+    /** Account created and active, but no token for this app (rare): log in the normal way. */
+    data object LogIn : RegisterResult
+
+    /** Older servers: account created, unconfirmed; the code is on its way to [email]. */
     data class Started(val id: String, val email: String, val approvalRequired: Boolean) : RegisterResult
 
     /** [useWebsite]: this device can't prove the app is genuine -- offer the web form instead. */
     data class Failed(val message: String?, val useWebsite: Boolean = false) : RegisterResult
+}
+
+enum class ApprovalCheck {
+    /** Approved: the token is stored, the app is logged in. */
+    LoggedIn,
+    /** Not approved yet. */
+    Waiting,
+    /** No claim, or the server no longer knows it (denied, expired, used). */
+    None,
+    /** Couldn't reach the server. */
+    Failed,
 }
 
 sealed interface ConfirmResult {
@@ -99,7 +119,19 @@ class RegistrationRepository(
                     "integrity_token" to token,
                 ),
             )
-            RegisterResult.Started(started.id, started.email.ifBlank { form.email.trim() }, started.approvalRequired)
+            when {
+                !started.accessToken.isNullOrBlank() -> {
+                    tokenStore.accessToken = started.accessToken
+                    RegisterResult.LoggedIn
+                }
+                started.status == "approval_pending" -> {
+                    // Kept until the account is approved; then checkApproval() logs in.
+                    tokenStore.registrationClaim = started.claim
+                    RegisterResult.ApprovalPending
+                }
+                started.status == "confirmed" -> RegisterResult.LogIn
+                else -> RegisterResult.Started(started.id, started.email.ifBlank { form.email.trim() }, started.approvalRequired)
+            }
         } catch (e: HttpException) {
             val error = errorOf(e)
             RegisterResult.Failed(error?.description, useWebsite = error?.error == "attestation_failed")
@@ -125,6 +157,40 @@ class RegistrationRepository(
             ConfirmResult.Failed(errorOf(e)?.description, expired = e.code() == 410)
         } catch (e: IOException) {
             ConfirmResult.Failed(null)
+        }
+    }
+
+    /** An in-app registration waits for approval (see [checkApproval]). */
+    val hasPendingApproval: Boolean get() = tokenStore.registrationClaim != null
+
+    /** Trades the pending registration's claim for the access token once an admin approved it. */
+    suspend fun checkApproval(): ApprovalCheck {
+        val claim = tokenStore.registrationClaim ?: return ApprovalCheck.None
+        val baseUrl = tokenStore.instanceBaseUrl
+        val clientId = tokenStore.clientId
+        val clientSecret = tokenStore.clientSecret
+        if (baseUrl == null || clientId == null || clientSecret == null) {
+            tokenStore.registrationClaim = null
+            return ApprovalCheck.None
+        }
+        return try {
+            val result = apiFactory(InstanceUrl.normalize(baseUrl)).claim(language, clientId, clientSecret, claim)
+            if (!result.accessToken.isNullOrBlank()) {
+                tokenStore.accessToken = result.accessToken
+                tokenStore.registrationClaim = null
+                ApprovalCheck.LoggedIn
+            } else {
+                ApprovalCheck.Waiting
+            }
+        } catch (e: HttpException) {
+            if (e.code() == 410 || e.code() == 401) {
+                tokenStore.registrationClaim = null
+                ApprovalCheck.None
+            } else {
+                ApprovalCheck.Failed
+            }
+        } catch (e: IOException) {
+            ApprovalCheck.Failed
         }
     }
 
