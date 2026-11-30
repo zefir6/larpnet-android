@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import pl.larpnet.android.ui.common.readUploadFile
 import pl.larpnet.android.data.model.FriendicaPhoto
 import pl.larpnet.android.data.repository.AlbumRepository
 
@@ -47,11 +48,8 @@ class AlbumDetailViewModel(private val album: String, private val albumRepositor
         uiState = uiState.copy(isUploading = true, error = null)
         viewModelScope.launch {
             for (uri in uris) {
-                val bytes = withContext(Dispatchers.IO) {
-                    runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-                } ?: continue
-                val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
-                albumRepository.uploadPhoto(album, bytes, mimeType, fileName = "upload.jpg").fold(
+                val file = withContext(Dispatchers.IO) { readUploadFile(context, uri) } ?: continue
+                albumRepository.uploadPhoto(album, file.bytes, file.mimeType, fileName = file.fileName).fold(
                     onSuccess = { photo -> uiState = uiState.copy(photos = uiState.photos + photo) },
                     onFailure = { e -> uiState = uiState.copy(error = e.message) },
                 )
