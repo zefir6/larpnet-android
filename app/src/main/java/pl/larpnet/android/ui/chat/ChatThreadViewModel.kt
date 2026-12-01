@@ -2,12 +2,8 @@ package pl.larpnet.android.ui.chat
 
 import android.content.ContentResolver
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
 import android.net.Uri
-import android.os.Build
 import android.util.Log
-import androidx.annotation.RequiresApi
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -18,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pl.larpnet.android.R
+import pl.larpnet.android.ui.common.UploadImageEncoder
 import pl.larpnet.android.data.matrix.ChatMessage
 import pl.larpnet.android.data.matrix.ChatTimelineHandle
 import pl.larpnet.android.data.matrix.MatrixRepository
@@ -217,40 +214,14 @@ class ChatThreadViewModel(
 
     private class EncodedImage(val bytes: ByteArray, val width: Int, val height: Int)
 
+    /** Upright and sRGB via [UploadImageEncoder] (not every Matrix client honours EXIF
+     * orientation or colour profiles), always JPEG. */
     private fun encodeJpeg(contentResolver: ContentResolver, uri: Uri): EncodedImage? = runCatching {
-        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            decodeWithImageDecoder(contentResolver, uri)
-        } else {
-            decodeWithBitmapFactory(contentResolver, uri)
-        } ?: return@runCatching null
+        val bitmap = UploadImageEncoder.decodeSrgb(contentResolver, uri, MAX_IMAGE_SIDE) ?: return@runCatching null
         val out = ByteArrayOutputStream()
         bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
         EncodedImage(out.toByteArray(), bitmap.width, bitmap.height).also { bitmap.recycle() }
     }.getOrNull()
-
-    /** `ImageDecoder` applies EXIF rotation and downsamples while decoding, so the JPEG comes out
-     * upright (not every Matrix client honours EXIF orientation) without first decoding a
-     * full-size bitmap. */
-    @RequiresApi(Build.VERSION_CODES.P)
-    private fun decodeWithImageDecoder(contentResolver: ContentResolver, uri: Uri): Bitmap =
-        ImageDecoder.decodeBitmap(ImageDecoder.createSource(contentResolver, uri)) { decoder, info, _ ->
-            val longest = maxOf(info.size.width, info.size.height)
-            if (longest > MAX_IMAGE_SIDE) {
-                val factor = MAX_IMAGE_SIDE.toFloat() / longest
-                decoder.setTargetSize((info.size.width * factor).toInt(), (info.size.height * factor).toInt())
-            }
-            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-        }
-
-    /** Android 8.x fallback: power-of-two downsampling only, and no EXIF rotation. */
-    private fun decodeWithBitmapFactory(contentResolver: ContentResolver, uri: Uri): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-        var sample = 1
-        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_IMAGE_SIDE) sample *= 2
-        val options = BitmapFactory.Options().apply { inSampleSize = sample }
-        return contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
-    }
 
     override fun onCleared() {
         super.onCleared()

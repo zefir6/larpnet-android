@@ -1,7 +1,6 @@
 package pl.larpnet.android.ui.common
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.net.Uri
@@ -49,6 +48,7 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 
 private const val OUTPUT_SIZE = 512
+private const val AVATAR_SOURCE_MAX_SIDE = 2048
 private const val MIN_ZOOM = 1f
 private const val MAX_ZOOM = 3f
 
@@ -67,9 +67,9 @@ fun AvatarCropDialog(imageUri: Uri, onCrop: (ByteArray) -> Unit, onDismiss: () -
 
     LaunchedEffect(imageUri) {
         sourceBitmap = withContext(Dispatchers.IO) {
-            runCatching {
-                context.contentResolver.openInputStream(imageUri)?.use { BitmapFactory.decodeStream(it) }
-            }.getOrNull()
+            // Upright and sRGB, like every other upload (UploadImageEncoder); plain
+            // BitmapFactory ignored EXIF rotation and kept Display P3 colours.
+            UploadImageEncoder.decodeSrgb(context.contentResolver, imageUri, AVATAR_SOURCE_MAX_SIDE)
         }
     }
 

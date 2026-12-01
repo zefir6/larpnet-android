@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import pl.larpnet.android.ui.common.readUploadFile
 import pl.larpnet.android.data.model.Circle
 import pl.larpnet.android.data.model.FollowerEntry
 import pl.larpnet.android.data.model.MediaAttachment
@@ -198,15 +199,12 @@ class ComposeViewModel(
     fun addMedia(context: Context, uri: Uri) {
         uiState = uiState.copy(isUploadingMedia = true, error = null)
         viewModelScope.launch {
-            val bytes = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-            }
-            if (bytes == null) {
+            val file = withContext(Dispatchers.IO) { readUploadFile(context, uri) }
+            if (file == null) {
                 uiState = uiState.copy(isUploadingMedia = false, error = "media_read_failed")
                 return@launch
             }
-            val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
-            mediaRepository.upload(bytes, mimeType, fileName = "upload.jpg").fold(
+            mediaRepository.upload(file.bytes, file.mimeType, fileName = file.fileName).fold(
                 onSuccess = { media ->
                     uiState = uiState.copy(
                         isUploadingMedia = false,
