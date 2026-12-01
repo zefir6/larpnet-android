@@ -13,8 +13,8 @@ import java.io.IOException
 import java.util.Locale
 
 /** What the person typed on the registration form. */
+/** No display name: the server starts it as the username; it's asked after the account exists. */
 data class RegistrationForm(
-    val displayName: String,
     val username: String,
     val email: String,
     val password: String,
@@ -107,7 +107,6 @@ class RegistrationRepository(
                 mapOf(
                     "client_id" to app.clientId,
                     "client_secret" to app.clientSecret,
-                    "display_name" to form.displayName.trim(),
                     "username" to form.username.trim(),
                     "email" to form.email.trim(),
                     "password" to form.password,
