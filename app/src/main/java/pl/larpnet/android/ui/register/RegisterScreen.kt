@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -62,7 +63,7 @@ fun RegisterScreen(onBack: () -> Unit, onLoggedIn: () -> Unit, onLogIn: () -> Un
     val context = LocalContext.current
     val viewModel: RegisterViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { RegisterViewModel(appContainer.registrationRepository, appContainer.tokenStore) }
+            initializer { RegisterViewModel(appContainer.registrationRepository, appContainer.tokenStore, appContainer.profileRepository) }
         },
     )
     val openInBrowser = { path: String ->
@@ -79,7 +80,8 @@ fun RegisterScreen(onBack: () -> Unit, onLoggedIn: () -> Unit, onLogIn: () -> Un
             TopAppBar(
                 title = { Text(stringResource(R.string.register_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    // Past the form the account exists and is logged in: going back = skipping the name.
+                    IconButton(onClick = { if (viewModel.step is RegisterStep.DisplayName) viewModel.skipDisplayName() else onBack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.register_back))
                     }
                 },
@@ -121,6 +123,7 @@ fun RegisterScreen(onBack: () -> Unit, onLoggedIn: () -> Unit, onLogIn: () -> Un
                     Finished(stringResource(R.string.register_approval_pending), onLogIn = onBack)
                 }
                 RegisterStep.LogIn -> Finished(stringResource(R.string.register_confirmed_log_in), onLogIn = onLogIn)
+                RegisterStep.DisplayName -> DisplayNameStep(viewModel)
                 RegisterStep.LoggedIn -> CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
             }
         }
@@ -130,12 +133,12 @@ fun RegisterScreen(onBack: () -> Unit, onLoggedIn: () -> Unit, onLogIn: () -> Un
 @Composable
 private fun ColumnScope.RegisterForm(viewModel: RegisterViewModel, onOpenTerms: () -> Unit, onOpenWebsite: () -> Unit) {
     OutlinedTextField(
-        value = viewModel.displayName,
-        onValueChange = { viewModel.displayName = it },
-        label = { Text(stringResource(R.string.register_display_name)) },
-        supportingText = { Text(stringResource(R.string.register_display_name_hint)) },
+        value = viewModel.email,
+        onValueChange = { viewModel.email = it.trim() },
+        label = { Text(stringResource(R.string.register_email)) },
+        supportingText = { Text(stringResource(R.string.register_email_hint)) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
     )
     OutlinedTextField(
@@ -145,14 +148,6 @@ private fun ColumnScope.RegisterForm(viewModel: RegisterViewModel, onOpenTerms: 
         supportingText = { Text(stringResource(R.string.register_username_hint, InstanceUrl.normalize(viewModel.instanceUrl).removePrefix("https://").trimEnd('/'))) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next),
-        modifier = Modifier.fillMaxWidth(),
-    )
-    OutlinedTextField(
-        value = viewModel.email,
-        onValueChange = { viewModel.email = it.trim() },
-        label = { Text(stringResource(R.string.register_email)) },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
         modifier = Modifier.fillMaxWidth(),
     )
     OutlinedTextField(
@@ -205,6 +200,27 @@ private fun ColumnScope.RegisterForm(viewModel: RegisterViewModel, onOpenTerms: 
     }
     TextButton(onClick = onOpenWebsite, modifier = Modifier.align(Alignment.CenterHorizontally)) {
         Text(stringResource(R.string.register_on_website))
+    }
+}
+
+@Composable
+private fun ColumnScope.DisplayNameStep(viewModel: RegisterViewModel) {
+    Text(stringResource(R.string.register_display_name_intro), style = MaterialTheme.typography.bodyLarge)
+    OutlinedTextField(
+        value = viewModel.displayName,
+        onValueChange = { viewModel.displayName = it },
+        label = { Text(stringResource(R.string.register_display_name)) },
+        supportingText = { Text(stringResource(R.string.register_display_name_hint)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { viewModel.saveDisplayName() }),
+        modifier = Modifier.fillMaxWidth(),
+    )
+    Button(onClick = viewModel::saveDisplayName, enabled = viewModel.canSaveDisplayName, modifier = Modifier.fillMaxWidth()) {
+        if (viewModel.busy) CircularProgressIndicator(modifier = Modifier.padding(2.dp)) else Text(stringResource(R.string.register_next))
+    }
+    TextButton(onClick = viewModel::skipDisplayName, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.register_skip))
     }
 }
 
