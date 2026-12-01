@@ -10,6 +10,7 @@ import pl.larpnet.android.BuildConfig
 import pl.larpnet.android.data.auth.TokenStore
 import pl.larpnet.android.data.repository.ApprovalCheck
 import pl.larpnet.android.data.repository.ConfirmResult
+import pl.larpnet.android.data.repository.ProfileRepository
 import pl.larpnet.android.data.repository.RegisterResult
 import pl.larpnet.android.data.repository.RegistrationForm
 import pl.larpnet.android.data.repository.RegistrationRepository
@@ -20,6 +21,9 @@ sealed interface RegisterStep {
     data object ApprovalPending : RegisterStep
     /** Active, but log in the normal way (link clicked, or no token for this app). */
     data object LogIn : RegisterStep
+    /** Logged in: one more screen for the display name, which the form no longer asks for (the
+     * server starts it out as the username). */
+    data object DisplayName : RegisterStep
     data object LoggedIn : RegisterStep
 }
 
@@ -35,6 +39,7 @@ data class RegisterMessage(
 class RegisterViewModel(
     private val repository: RegistrationRepository,
     private val tokenStore: TokenStore,
+    private val profileRepository: ProfileRepository,
 ) : ViewModel() {
 
     /** Same instance choice as LoginViewModel: the stored one (Settings can change it), else larpnet.pl. */
@@ -48,6 +53,7 @@ class RegisterViewModel(
     var message by mutableStateOf<RegisterMessage?>(null)
         private set
 
+    /** Asked on the [RegisterStep.DisplayName] step, after the account exists. */
     var displayName by mutableStateOf("")
     var username by mutableStateOf("")
     var email by mutableStateOf("")
@@ -60,7 +66,7 @@ class RegisterViewModel(
     val passwordsMatch: Boolean get() = passwordRepeat.isEmpty() || password == passwordRepeat
 
     val canSubmit: Boolean
-        get() = !busy && displayName.isNotBlank() && username.isNotBlank() && email.contains('@') &&
+        get() = !busy && username.isNotBlank() && email.contains('@') &&
             password.length >= 8 && password == passwordRepeat && agreed
 
     val canConfirm: Boolean get() = !busy && code.count(Char::isDigit) == 6
@@ -70,9 +76,9 @@ class RegisterViewModel(
         busy = true
         message = null
         viewModelScope.launch {
-            val form = RegistrationForm(displayName, username, email, password, reason, agreed)
+            val form = RegistrationForm(username, email, password, reason, agreed)
             when (val result = repository.register(instanceUrl, form)) {
-                RegisterResult.LoggedIn -> step = RegisterStep.LoggedIn
+                RegisterResult.LoggedIn -> step = RegisterStep.DisplayName
                 RegisterResult.ApprovalPending -> step = RegisterStep.ApprovalPending
                 RegisterResult.LogIn -> step = RegisterStep.LogIn
                 is RegisterResult.Started -> {
@@ -93,7 +99,7 @@ class RegisterViewModel(
         message = null
         viewModelScope.launch {
             when (val result = repository.confirm(instanceUrl, current.id, code)) {
-                ConfirmResult.LoggedIn -> step = RegisterStep.LoggedIn
+                ConfirmResult.LoggedIn -> step = RegisterStep.DisplayName
                 ConfirmResult.ApprovalPending -> step = RegisterStep.ApprovalPending
                 ConfirmResult.ConfirmedLogIn -> step = RegisterStep.LogIn
                 is ConfirmResult.Failed -> {
@@ -117,6 +123,24 @@ class RegisterViewModel(
         }
     }
 
+    val canSaveDisplayName: Boolean get() = !busy && displayName.isNotBlank()
+
+    /** Saves the display name, then finishes. A failure isn't worth blocking on: the name can be
+     * changed in the profile any time. */
+    fun saveDisplayName() {
+        if (!canSaveDisplayName) return
+        busy = true
+        viewModelScope.launch {
+            profileRepository.updateProfile(displayName = displayName.trim(), note = null)
+            busy = false
+            step = RegisterStep.LoggedIn
+        }
+    }
+
+    fun skipDisplayName() {
+        step = RegisterStep.LoggedIn
+    }
+
     /** The waiting-for-approval step can log in by itself (the server gave us a claim). */
     val canCheckApproval: Boolean get() = repository.hasPendingApproval
 
@@ -127,7 +151,7 @@ class RegisterViewModel(
         message = null
         viewModelScope.launch {
             when (repository.checkApproval()) {
-                ApprovalCheck.LoggedIn -> step = RegisterStep.LoggedIn
+                ApprovalCheck.LoggedIn -> step = RegisterStep.DisplayName
                 ApprovalCheck.Waiting -> message = RegisterMessage(null, waiting = true)
                 ApprovalCheck.None -> step = RegisterStep.LogIn
                 ApprovalCheck.Failed -> message = RegisterMessage(null)
