@@ -40,6 +40,7 @@ import kotlinx.coroutines.withContext
 import pl.larpnet.android.R
 import pl.larpnet.android.data.matrix.ChatImage
 import pl.larpnet.android.data.matrix.MatrixRepository
+import pl.larpnet.android.ui.common.SwipeToDismissBox
 import pl.larpnet.android.ui.common.ZoomableImage
 
 /** Downscaled chat images, keyed by [ChatImage.sourceJson] -- bubbles scroll in and out of the
@@ -141,17 +142,19 @@ private fun ChatImageViewer(image: ChatImage, preview: ImageBitmap, repository: 
         value = runCatching { repository.chatImage(image) }.getOrNull()
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-            val bytes = full
-            if (bytes != null) {
-                ZoomableImage(model = bytes)
-            } else {
-                Image(
-                    bitmap = preview,
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
+        Box(modifier = Modifier.fillMaxSize()) {
+            SwipeToDismissBox(onDismiss = onDismiss) {
+                val bytes = full
+                if (bytes != null) {
+                    ZoomableImage(model = bytes)
+                } else {
+                    Image(
+                        bitmap = preview,
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
             IconButton(onClick = onDismiss, modifier = Modifier.align(Alignment.TopEnd).padding(8.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = null, tint = Color.White)

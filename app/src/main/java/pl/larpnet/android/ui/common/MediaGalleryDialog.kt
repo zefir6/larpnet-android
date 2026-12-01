@@ -1,6 +1,5 @@
 package pl.larpnet.android.ui.common
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
@@ -52,14 +51,12 @@ fun MediaGalleryDialog(context: GalleryContext, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black),
-        ) {
-            val pagerState = rememberPagerState(initialPage = context.initialIndex) { context.attachments.size }
-            HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-                ZoomableImage(model = context.attachments[page].url)
+        Box(modifier = Modifier.fillMaxSize()) {
+            SwipeToDismissBox(onDismiss = onDismiss) {
+                val pagerState = rememberPagerState(initialPage = context.initialIndex) { context.attachments.size }
+                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                    ZoomableImage(model = context.attachments[page].url)
+                }
             }
             IconButton(
                 onClick = onDismiss,
