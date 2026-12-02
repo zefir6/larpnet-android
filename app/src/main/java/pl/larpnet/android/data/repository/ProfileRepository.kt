@@ -68,6 +68,23 @@ class ProfileRepository(private val apiProvider: () -> FriendicaApi) {
     /** For the compose screen's custom-audience picker -- see [FriendicaApi.followersList]. */
     suspend fun followers(): Result<List<FollowerEntry>> = safeApiCall { apiProvider().followersList().users }
 
+    suspend fun following(id: String, maxId: String? = null): Result<Page<Account>> = safeApiCall {
+        parseLinkHeader(apiProvider().following(id, maxId))
+    }
+
+    suspend fun followersOf(id: String, maxId: String? = null): Result<Page<Account>> = safeApiCall {
+        parseLinkHeader(apiProvider().followers(id, maxId))
+    }
+
+    suspend fun followRequests(maxId: String? = null): Result<Page<Account>> = safeApiCall {
+        parseLinkHeader(apiProvider().followRequests(maxId))
+    }
+
+    /** [action]: "authorize" or "reject". */
+    suspend fun respondToFollowRequest(id: String, action: String): Result<Relationship> = safeApiCall {
+        apiProvider().respondToFollowRequest(id, action)
+    }
+
     suspend fun block(id: String): Result<Relationship> = safeApiCall { apiProvider().block(id) }
 
     suspend fun unblock(id: String): Result<Relationship> = safeApiCall { apiProvider().unblock(id) }

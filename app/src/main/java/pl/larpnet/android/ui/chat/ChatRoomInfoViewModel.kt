@@ -16,6 +16,8 @@ data class ChatRoomInfoUiState(
     val isGroup: Boolean = false,
     val rawName: String = "",
     val nameInput: String = "",
+    /** The group's `mxc://` photo, null when it has none. */
+    val avatarUrl: String? = null,
     val didLeave: Boolean = false,
     val muted: Boolean = false,
     /** Epoch millis a timed mute ends; null when permanent or not muted. */
@@ -55,10 +57,31 @@ class ChatRoomInfoViewModel(
                     isGroup = info.isGroup,
                     rawName = info.rawName,
                     nameInput = info.rawName,
+                    avatarUrl = info.avatarUrl,
                     error = null,
                 )
             } catch (e: Exception) {
                 uiState = uiState.copy(isLoading = false, error = e.message)
+            }
+        }
+    }
+
+    /** Group photo: re-encoded like any upload (sRGB JPEG, at most 1024 px), then set as the
+     * room avatar. Reloads to show it. */
+    fun setPhoto(contentResolver: android.content.ContentResolver, uri: android.net.Uri) {
+        uiState = uiState.copy(isBusy = true)
+        viewModelScope.launch {
+            try {
+                val encoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    pl.larpnet.android.ui.common.UploadImageEncoder.encode(contentResolver, uri, maxSide = 1024)
+                } ?: error("unreadable")
+                repository.setRoomAvatar(roomId, encoded.bytes, encoded.width, encoded.height)
+                uiState = uiState.copy(isBusy = false, error = null)
+                // The room's avatar comes back with the next sync, a moment after the upload.
+                kotlinx.coroutines.delay(2000)
+                load()
+            } catch (e: Exception) {
+                uiState = uiState.copy(isBusy = false, error = e.message)
             }
         }
     }

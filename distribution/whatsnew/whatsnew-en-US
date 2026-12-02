@@ -1,6 +1,6 @@
-What's new in 0.41.0:
+What's new in 0.42.0:
+- Chat: reply to a specific message and add emoji reactions (long-press a message)
+- Chat: start a group conversation with several people, and set a group photo
+- Users: categories – everyone, following, followers, friends of friends and follow requests
 - Swipe a full-screen photo up or down to close it
 - Camera photos upload with correct colours
-- Groups and pages: in Settings, create a group or page and switch to it to post as it.
-- Simpler sign-up in the app: email, login and password; you pick your display name once the account exists
-- Links to Larpnet and the Fediverse open in the app

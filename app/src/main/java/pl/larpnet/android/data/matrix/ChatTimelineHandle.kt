@@ -3,6 +3,8 @@ package pl.larpnet.android.data.matrix
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.matrix.rustcomponents.sdk.EmbeddedEventDetails
+import org.matrix.rustcomponents.sdk.InReplyToDetails
 import org.matrix.rustcomponents.sdk.MsgLikeKind
 import org.matrix.rustcomponents.sdk.ProfileDetails
 import org.matrix.rustcomponents.sdk.TaskHandle
@@ -42,6 +44,8 @@ class ChatTimelineHandle(
      * injected rather than duplicated so this stays in sync with `MatrixRepository`'s own
      * `contactsByLocalpart` lookup (see `MatrixRepository.openTimeline`'s call site). */
     private val resolveDisplayName: (String, String?) -> String,
+    /** Our own mxid, to mark which reactions are ours. */
+    private val ownUserId: String? = null,
     /** Called after a read receipt went out, so the room's chat notification can be cleared --
      * see [MatrixRepository.onRoomCaughtUp]. */
     private val onReadReceiptSent: () -> Unit = {},
@@ -93,6 +97,16 @@ class ChatTimelineHandle(
 
     suspend fun send(text: String) {
         timeline.send(messageEventContentFromMarkdown(text))
+    }
+
+    /** A reply to [eventId] (`m.in_reply_to`); other Matrix clients show it quoted too. */
+    suspend fun sendReply(text: String, eventId: String) {
+        timeline.sendReply(messageEventContentFromMarkdown(text), eventId).close()
+    }
+
+    /** Adds [key] (an emoji) to the message, or takes yours back if you already reacted with it. */
+    suspend fun toggleReaction(eventId: String, key: String) {
+        timeline.toggleReaction(EventOrTransactionId.EventId(eventId), key)
     }
 
     /** Sends an already-encoded JPEG as `m.image`. The SDK uploads it (encrypted, in an
@@ -169,6 +183,14 @@ class ChatTimelineHandle(
                 is MsgLikeKind.UnableToDecrypt -> "" to true
                 else -> return null
             }
+            val replyTo = msgLike.inReplyTo?.let(::replyPreview)
+            val reactions = msgLike.reactions.map { reaction ->
+                ChatReaction(
+                    key = reaction.key,
+                    count = reaction.senders.size,
+                    mine = ownUserId != null && reaction.senders.any { it.senderId == ownUserId },
+                )
+            }
             val readyProfile = event.senderProfile as? ProfileDetails.Ready
             val sdkDisplayName = readyProfile?.displayName?.takeIf { it.isNotBlank() }
             return ChatMessage(
@@ -182,9 +204,33 @@ class ChatTimelineHandle(
                 senderAvatarUrl = if (event.isOwn) null else readyProfile?.avatarUrl,
                 isUndecryptable = isUndecryptable,
                 image = image,
+                replyTo = replyTo,
+                reactions = reactions,
             )
         } finally {
             item.close()
+        }
+    }
+
+    private fun replyPreview(details: InReplyToDetails): ChatReplyPreview {
+        try {
+            val eventId = details.eventId()
+            val ready = details.event() as? EmbeddedEventDetails.Ready
+                ?: return ChatReplyPreview(eventId, null, "…")
+            val profileName = (ready.senderProfile as? ProfileDetails.Ready)?.displayName?.takeIf { it.isNotBlank() }
+            val message = ((ready.content as? TimelineItemContent.MsgLike)?.content?.kind as? MsgLikeKind.Message)?.content
+            val body = when {
+                message == null -> ""
+                message.msgType is MessageType.Image -> "📷"
+                else -> message.body
+            }
+            return ChatReplyPreview(
+                eventId = eventId,
+                senderName = resolveDisplayName(ready.sender, profileName),
+                body = body.lineSequence().firstOrNull { it.isNotBlank() } ?: body,
+            )
+        } finally {
+            details.close()
         }
     }
 }

@@ -82,6 +82,34 @@ fun ChatRoomInfoScreen(
         LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding)) {
             if (state.isGroup) {
                 item {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val photoPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+                    ) { uri -> if (uri != null) viewModel.setPhoto(context.contentResolver, uri) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        MatrixAvatarImage(
+                            avatarUrl = state.avatarUrl, name = state.rawName.ifBlank { "?" },
+                            repository = appContainer.matrixRepository, size = 56.dp, userId = null,
+                        )
+                        TextButton(
+                            enabled = !state.isBusy,
+                            onClick = {
+                                photoPicker.launch(
+                                    androidx.activity.result.PickVisualMediaRequest(
+                                        androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly,
+                                    ),
+                                )
+                            },
+                        ) {
+                            Text(stringResource(if (state.avatarUrl == null) R.string.chat_group_photo_add else R.string.chat_group_photo_change))
+                        }
+                    }
+                }
+                item {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(16.dp),
                         verticalAlignment = Alignment.CenterVertically,

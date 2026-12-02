@@ -1,5 +1,7 @@
 package pl.larpnet.android.ui.search
 
+import androidx.compose.material.icons.filled.GroupAdd
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +53,8 @@ fun SearchScreen(
     onOpenProfile: (String) -> Unit,
     onSelectAccount: ((Account) -> Unit)? = null,
     suggestFrequentContacts: Boolean = false,
+    /** New-chat picker only: a "New group" entry above the list (several people at once). */
+    onNewGroup: (() -> Unit)? = null,
 ) {
     val appContainer = rememberAppContainer()
     val viewModel: SearchViewModel = viewModel(
@@ -91,6 +95,12 @@ fun SearchScreen(
                     .focusRequester(focusRequester),
             )
             LaunchedEffect(Unit) { focusRequester.requestFocus() }
+            if (onNewGroup != null) {
+                TextButton(onClick = onNewGroup, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Icon(Icons.Filled.GroupAdd, contentDescription = null)
+                    Text(stringResource(R.string.chat_new_group), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
 
             when {
                 state.error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

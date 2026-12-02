@@ -48,6 +48,8 @@ data class ChatThreadUiState(
     val error: String? = null,
     /** Set instead of [error] for a failure with a fixed, localized message. */
     val errorRes: Int? = null,
+    /** The message the next send replies to (chosen from a message's long-press menu). */
+    val replyingTo: ChatMessage? = null,
 )
 
 /**
@@ -170,6 +172,23 @@ class ChatThreadViewModel(
         uiState = uiState.copy(draft = value)
     }
 
+    fun setReplyingTo(message: ChatMessage?) {
+        uiState = uiState.copy(replyingTo = message)
+    }
+
+    /** Adds [key] to [message], or removes yours. Only for messages the server already has. */
+    fun toggleReaction(message: ChatMessage, key: String) {
+        val activeHandle = handle ?: return
+        val eventId = message.eventId ?: return
+        viewModelScope.launch {
+            try {
+                activeHandle.toggleReaction(eventId, key)
+            } catch (e: Exception) {
+                uiState = uiState.copy(error = e.message)
+            }
+        }
+    }
+
     fun send() {
         val activeHandle = handle ?: return
         val text = uiState.draft.trim()
@@ -177,8 +196,9 @@ class ChatThreadViewModel(
         uiState = uiState.copy(isSending = true, error = null, errorRes = null)
         viewModelScope.launch {
             try {
-                activeHandle.send(text)
-                uiState = uiState.copy(draft = "", isSending = false)
+                val replyEventId = uiState.replyingTo?.eventId
+                if (replyEventId != null) activeHandle.sendReply(text, replyEventId) else activeHandle.send(text)
+                uiState = uiState.copy(draft = "", isSending = false, replyingTo = null)
             } catch (e: Exception) {
                 uiState = uiState.copy(isSending = false, error = e.message)
             }

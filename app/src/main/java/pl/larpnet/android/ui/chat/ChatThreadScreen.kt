@@ -1,5 +1,26 @@
 package pl.larpnet.android.ui.chat
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import pl.larpnet.android.data.matrix.ChatReplyPreview
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -44,13 +65,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +77,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -264,7 +281,12 @@ fun ChatThreadScreen(
                                     DaySeparator(row.dayStartMillis)
                                 }
                                 is ChatRow.ClusterRow -> item(key = "cluster_${row.cluster.id}") {
-                                    ClusterView(row.cluster, isGroup = state.isGroup, repository = appContainer.matrixRepository, onOpenProfile = onOpenProfile)
+                                    ClusterView(
+                                        row.cluster, isGroup = state.isGroup, repository = appContainer.matrixRepository,
+                                        onOpenProfile = onOpenProfile,
+                                        onReply = viewModel::setReplyingTo,
+                                        onReact = viewModel::toggleReaction,
+                                    )
                                 }
                             }
                         }
@@ -292,6 +314,8 @@ fun ChatThreadScreen(
             (state.errorRes?.let { stringResource(it) } ?: state.error)?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
             }
+
+            state.replyingTo?.let { replying -> ReplyBar(replying, onCancel = { viewModel.setReplyingTo(null) }) }
 
             val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
                 if (uri != null) viewModel.sendImage(context.contentResolver, uri)
@@ -352,6 +376,8 @@ private fun ClusterView(
     isGroup: Boolean,
     repository: MatrixRepository,
     onOpenProfile: (nickname: String) -> Unit,
+    onReply: (ChatMessage) -> Unit,
+    onReact: (ChatMessage, String) -> Unit,
 ) {
     // Group rooms: the sender's avatar and name open their profile.
     val senderNickname = if (isGroup && !cluster.isOwn) repository.friendicaNickname(cluster.senderId) else null
@@ -390,31 +416,117 @@ private fun ClusterView(
                 )
             }
             cluster.messages.forEachIndexed { index, message ->
-                ChatMessageBubble(message, isLastInCluster = index == cluster.messages.size - 1, repository = repository)
+                ChatMessageBubble(
+                    message, isLastInCluster = index == cluster.messages.size - 1, repository = repository,
+                    onReply = onReply, onReact = onReact,
+                )
             }
         }
     }
 }
 
+private val QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
+
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-private fun ChatMessageBubble(message: ChatMessage, isLastInCluster: Boolean, repository: MatrixRepository) {
+private fun ChatMessageBubble(
+    message: ChatMessage,
+    isLastInCluster: Boolean,
+    repository: MatrixRepository,
+    onReply: (ChatMessage) -> Unit,
+    onReact: (ChatMessage, String) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    // Long-press: quick reactions, reply, copy. Only for messages the server already has.
+    val longPress = Modifier.combinedClickable(onClick = {}, onLongClick = { menuOpen = true })
     Column(horizontalAlignment = if (message.isOwn) Alignment.End else Alignment.Start) {
-        if (message.isUndecryptable) {
-            UndecryptableNote()
-        } else if (message.image != null) {
-            ChatImageBubble(message.image, repository)
-        }
-        if (!message.isUndecryptable && (message.image == null || message.body.isNotBlank())) {
-            Box(
-                modifier = Modifier
-                    .widthIn(max = 280.dp)
-                    .background(
-                        if (message.isOwn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                        RoundedCornerShape(16.dp),
+        Box {
+            Column(horizontalAlignment = if (message.isOwn) Alignment.End else Alignment.Start) {
+                if (message.isUndecryptable) {
+                    UndecryptableNote()
+                } else if (message.image != null) {
+                    message.replyTo?.let { ReplyQuote(it, modifier = Modifier.padding(bottom = 4.dp)) }
+                    Box(modifier = longPress) { ChatImageBubble(message.image, repository) }
+                }
+                if (!message.isUndecryptable && (message.image == null || message.body.isNotBlank())) {
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 280.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(
+                                if (message.isOwn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                            )
+                            .then(longPress)
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                    ) {
+                        if (message.image == null) {
+                            message.replyTo?.let { ReplyQuote(it, modifier = Modifier.padding(bottom = 4.dp)) }
+                        }
+                        Text(text = message.body, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                if (message.eventId != null) {
+                    Row(modifier = Modifier.padding(horizontal = 8.dp)) {
+                        QUICK_REACTIONS.forEach { key ->
+                            Text(
+                                text = key,
+                                fontSize = 24.sp,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { menuOpen = false; onReact(message, key) }
+                                    .padding(6.dp),
+                            )
+                        }
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chat_reply)) },
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null) },
+                        onClick = { menuOpen = false; onReply(message) },
                     )
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                }
+                if (message.body.isNotBlank()) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.chat_copy)) },
+                        leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                        onClick = { menuOpen = false; clipboard.setText(AnnotatedString(message.body)) },
+                    )
+                }
+            }
+        }
+        if (message.reactions.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(top = 2.dp).widthIn(max = 280.dp),
             ) {
-                Text(text = message.body, style = MaterialTheme.typography.bodyLarge)
+                message.reactions.forEach { reaction ->
+                    val chipColor = if (reaction.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(chipColor)
+                            .then(
+                                if (reaction.mine) {
+                                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .clickable { onReact(message, reaction.key) }
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(reaction.key, fontSize = 14.sp)
+                        if (reaction.count > 1) {
+                            Text(
+                                " ${reaction.count}",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
+                    }
+                }
             }
         }
         if (isLastInCluster) {
@@ -426,6 +538,67 @@ private fun ChatMessageBubble(message: ChatMessage, isLastInCluster: Boolean, re
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
             )
+        }
+    }
+}
+
+/** The quoted original above a reply's text. */
+@Composable
+private fun ReplyQuote(reply: ChatReplyPreview, modifier: Modifier = Modifier) {
+    Row(modifier = modifier.height(IntrinsicSize.Min)) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .fillMaxHeight()
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)),
+        )
+        Column(modifier = Modifier.padding(start = 6.dp)) {
+            reply.senderName?.let {
+                Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            }
+            Text(
+                reply.body.ifBlank { "…" },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Above the composer while replying: who and what, with a button to cancel. */
+@Composable
+private fun ReplyBar(message: ChatMessage, onCancel: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(32.dp)
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)),
+        )
+        Column(modifier = Modifier.weight(1f).padding(start = 8.dp)) {
+            Text(
+                if (message.isOwn) {
+                    stringResource(R.string.chat_replying_to_self)
+                } else {
+                    stringResource(R.string.chat_replying_to, message.senderDisplayName.orEmpty())
+                },
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                if (message.image != null && message.body.isBlank()) "📷" else message.body,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        IconButton(onClick = onCancel) {
+            Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.chat_cancel_reply))
         }
     }
 }

@@ -44,6 +44,7 @@ import org.matrix.rustcomponents.sdk.BackupState
 import org.matrix.rustcomponents.sdk.Client
 import org.matrix.rustcomponents.sdk.ClientBuilder
 import org.matrix.rustcomponents.sdk.CreateRoomParameters
+import org.matrix.rustcomponents.sdk.ImageInfo
 import org.matrix.rustcomponents.sdk.Encryption
 import org.matrix.rustcomponents.sdk.EnableRecoveryProgress
 import org.matrix.rustcomponents.sdk.EnableRecoveryProgressListener
@@ -643,6 +644,40 @@ class MatrixRepository(
         }
     }
 
+    /** Group photo: uploads [jpeg] as the room avatar (`m.room.avatar`). */
+    suspend fun setRoomAvatar(roomId: String, jpeg: ByteArray, width: Int, height: Int) {
+        val activeClient = ensureClient()
+        val room = activeClient.getRoom(roomId) ?: error("Room not found: $roomId")
+        val info = ImageInfo(
+            height = height.toULong(), width = width.toULong(), mimetype = "image/jpeg",
+            size = jpeg.size.toULong(), thumbnailInfo = null, thumbnailSource = null,
+            blurhash = null, isAnimated = false,
+        )
+        try {
+            room.uploadAvatar("image/jpeg", jpeg, info)
+        } finally {
+            info.destroy()
+            room.close()
+        }
+    }
+
+    /** A new encrypted group conversation with [nicknames] (Friendica nicknames) invited. Not a
+     * DM (`isDirect = false`), so it never shows up as someone's 1:1 chat. */
+    suspend fun createGroupRoom(name: String?, nicknames: List<String>): String {
+        val activeClient = ensureClient()
+        val resolvedServerName = serverName ?: error("Not logged in")
+        return activeClient.createRoom(
+            CreateRoomParameters(
+                name = name?.trim()?.takeIf { it.isNotEmpty() },
+                isEncrypted = true,
+                isDirect = false,
+                visibility = RoomVisibility.Private,
+                preset = RoomPreset.PRIVATE_CHAT,
+                invite = nicknames.map { "@${it.lowercase()}:$resolvedServerName" },
+            ),
+        )
+    }
+
     suspend fun renameRoom(roomId: String, name: String) {
         val activeClient = ensureClient()
         val room = activeClient.getRoom(roomId) ?: error("Room not found: $roomId")
@@ -1012,6 +1047,7 @@ class MatrixRepository(
         val handle = ChatTimelineHandle(
             timeline,
             resolveDisplayName = ::resolvedName,
+            ownUserId = runCatching { activeClient.userId() }.getOrNull(),
             onReadReceiptSent = { onRoomCaughtUp?.invoke(roomId) },
         )
         handle.start()
