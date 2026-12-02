@@ -1,6 +1,5 @@
-Co nowego w 0.42.0:
-- Czat: odpowiedz na konkretną wiadomość i dodawaj reakcje emoji (przytrzymaj wiadomość)
-- Czat: nowa rozmowa grupowa z kilkoma osobami i zdjęcie grupy
-- Użytkownicy: kategorie – wszyscy, obserwowani, obserwujący, znajomi znajomych i prośby o obserwowanie
+Co nowego w 0.43.0:
+- Po ukryciu wpisu pojawia się „Cofnij”, a ukryte wpisy znajdziesz w Ustawieniach → Ukryte wpisy
+- Czat: odpowiedzi na konkretne wiadomości, reakcje emoji, rozmowy grupowe i zdjęcie grupy
+- Użytkownicy: kategorie – wszyscy, obserwowani, obserwujący, znajomi znajomych i prośby
 - Zdjęcie na pełnym ekranie zamkniesz, przesuwając je w górę lub w dół
-- Zdjęcia z aparatu wysyłają się z poprawnymi kolorami

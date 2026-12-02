@@ -456,4 +456,7 @@
     <string name="people_accept">Accept</string>
     <string name="people_accept_follow_back">Accept &amp; follow back</string>
     <string name="people_decline">Decline</string>
+    <string name="post_hidden">Post hidden</string>
+    <string name="post_hidden_where">Settings → Hidden posts</string>
+    <string name="post_hidden_undo">Undo</string>
 </resources>
