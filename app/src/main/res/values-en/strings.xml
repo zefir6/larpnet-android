@@ -441,4 +441,19 @@
     <string name="chat_create_group_failed">Couldn\'t create the group. Try again.</string>
     <string name="chat_group_photo_add">Add group photo</string>
     <string name="chat_group_photo_change">Change group photo</string>
+    <string name="people_everyone">Everyone</string>
+    <string name="people_following">Following</string>
+    <string name="people_followers">Followers</string>
+    <string name="people_suggested">Friends of friends</string>
+    <string name="people_requests">Requests</string>
+    <string name="people_not_following_back">Not following back</string>
+    <string name="people_following_empty">You\'re not following anyone yet.</string>
+    <string name="people_followers_empty">No followers yet.</string>
+    <string name="people_suggested_empty">No suggestions yet. Follow a few people first.</string>
+    <string name="people_requests_empty">No pending follow requests.</string>
+    <string name="people_not_following_back_empty">Everyone who follows you is followed back.</string>
+    <string name="people_followed_by">Followed by %1$s</string>
+    <string name="people_accept">Accept</string>
+    <string name="people_accept_follow_back">Accept &amp; follow back</string>
+    <string name="people_decline">Decline</string>
 </resources>

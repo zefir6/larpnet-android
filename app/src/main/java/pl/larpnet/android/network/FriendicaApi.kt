@@ -109,6 +109,20 @@ interface FriendicaApi {
         @Query("local") local: Boolean = true,
     ): List<Account>
 
+    @GET("api/v1/accounts/{id}/following")
+    suspend fun following(@Path("id") id: String, @Query("max_id") maxId: String? = null, @Query("limit") limit: Int = 40): Response<List<Account>>
+
+    @GET("api/v1/accounts/{id}/followers")
+    suspend fun followers(@Path("id") id: String, @Query("max_id") maxId: String? = null, @Query("limit") limit: Int = 40): Response<List<Account>>
+
+    /** Pending incoming follow requests (standard Mastodon endpoint, Link-header paged). */
+    @GET("api/v1/follow_requests")
+    suspend fun followRequests(@Query("max_id") maxId: String? = null): Response<List<Account>>
+
+    /** [action]: "authorize" or "reject". */
+    @POST("api/v1/follow_requests/{id}/{action}")
+    suspend fun respondToFollowRequest(@Path("id") id: String, @Path("action") action: String): Relationship
+
     @GET("api/v1/accounts/{id}/statuses")
     suspend fun getAccountStatuses(
         @Path("id") id: String,
