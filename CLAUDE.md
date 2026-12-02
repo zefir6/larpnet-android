@@ -64,11 +64,15 @@ blocking, HTML-parser block/inline handling, OAuth back-stack/cancellation fixes
 Do this proactively as part of the same PR/commit that makes the change, without waiting to be
 asked.
 
-Every merge to `main` uploads a Play Console draft whose "Co nowego" / "What's new" text comes from
+Every merge to `main` rolls out to Play's internal and closed (`larpnet-test`) tracks straight away
+(`status: completed` in `release.yml`; Google reviews the closed-track release itself, nobody
+clicks "Send for review"), so testers get it as soon as review passes. Its "Co nowego" / "What's new" text comes from
 `distribution/whatsnew/whatsnew-pl-PL` and `whatsnew-en-US`. In the same PR that bumps
 `versionName`, rewrite both: first line `Co nowego w <versionName>:` / `What's new in
 <versionName>:`, then the user-visible changes since the last Play release, at most 500
 characters each. `scripts/check-whatsnew.sh` fails the PR check and the release otherwise.
+Both files must be properly updated every time, Polish and English, describing the same changes:
+the script only checks the first line and the length, and the text goes to testers unreviewed.
 
 ## Testing changes
 

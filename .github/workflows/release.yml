@@ -154,7 +154,11 @@ jobs:
           # numeric track ID in the URL, not this API identifier, which was found by querying
           # edits.tracks.list directly.
           tracks: internal,larpnet-test
-          status: draft
+          # completed: rolls out to both tracks right away; Google reviews the closed-track
+          # release on its own, no "Send for review" click in Play Console (user's choice,
+          # 2026-12-02). So a merge to main reaches testers -- the release notes below must be
+          # right in BOTH languages before merging.
+          status: completed
           # One plain-text file per locale (`whatsnew-<locale>`, e.g. `whatsnew-en-US`), no
           # per-versionCode subdirectories -- update these two files as part of the same PR that
           # bumps versionName. scripts/check-whatsnew.sh (step above, and on every PR) fails unless
