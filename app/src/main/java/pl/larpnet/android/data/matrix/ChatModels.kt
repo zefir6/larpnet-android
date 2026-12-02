@@ -57,7 +57,18 @@ data class ChatMessage(
     val isUndecryptable: Boolean = false,
     /** Set for an `m.image` message; [body] is then its caption (usually empty). */
     val image: ChatImage? = null,
+    /** The message this one replies to (Matrix `m.in_reply_to`), shown quoted above the text. */
+    val replyTo: ChatReplyPreview? = null,
+    /** Emoji reactions (`m.reaction`), in the order the SDK reports them. */
+    val reactions: List<ChatReaction> = emptyList(),
 )
+
+/** The quoted message above a reply. [body] is a one-line preview; null [senderName] while the
+ * SDK is still fetching the original. */
+data class ChatReplyPreview(val eventId: String, val senderName: String?, val body: String)
+
+/** One emoji under a message: how many people used it and whether you did (tapping toggles yours). */
+data class ChatReaction(val key: String, val count: Int, val mine: Boolean)
 
 /** An image message's media, display-ready -- loaded via [MatrixRepository.chatImage]. */
 data class ChatImage(

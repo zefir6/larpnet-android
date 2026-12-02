@@ -71,6 +71,7 @@ import pl.larpnet.android.ui.albums.AlbumDetailScreen
 import pl.larpnet.android.ui.albums.AlbumsScreen
 import pl.larpnet.android.ui.chat.ChatRoomInfoScreen
 import pl.larpnet.android.ui.chat.ChatScreen
+import pl.larpnet.android.ui.chat.NewGroupChatScreen
 import pl.larpnet.android.ui.chat.ChatThreadScreen
 import pl.larpnet.android.ui.chat.ChatThreadTarget
 import pl.larpnet.android.ui.common.UpdateBanner
@@ -121,6 +122,7 @@ internal object Routes {
     // folding into MESSAGES.
     const val CHAT = "chat"
     const val NEW_CHAT = "chat/new"
+    const val NEW_GROUP_CHAT = "chat/new_group"
     const val CHAT_THREAD = "chat/thread?roomId={roomId}&roomName={roomName}&nickname={nickname}"
     const val CHAT_ROOM_INFO = "chat/thread/{roomId}/info"
     const val ADD_CHAT_MEMBER = "chat/thread/{roomId}/add_member"
@@ -738,6 +740,7 @@ fun LarpnetNavGraph(
                     onBack = { navController.popBackStack() },
                     onOpenProfile = onOpenProfile,
                     suggestFrequentContacts = true,
+                    onNewGroup = { navController.navigate(Routes.NEW_GROUP_CHAT) },
                     onSelectAccount = { account ->
                         // Matrix identities only exist for local users (see
                         // `larpnet_matrix_localpart()`) -- `username`, not `acct`, is the
@@ -747,6 +750,15 @@ fun LarpnetNavGraph(
                         navController.navigate(chatThreadNicknameRoute(account.username)) {
                             popUpTo(Routes.CHAT)
                         }
+                    },
+                )
+            }
+
+            composable(Routes.NEW_GROUP_CHAT) {
+                NewGroupChatScreen(
+                    onBack = { navController.popBackStack() },
+                    onCreated = { roomId, name ->
+                        navController.navigate(chatThreadRoomRoute(roomId, name)) { popUpTo(Routes.CHAT) }
                     },
                 )
             }

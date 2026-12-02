@@ -429,4 +429,16 @@
     <string name="linked_switch_failed">Couldn\'t switch. Try again.</string>
     <string name="linked_create_failed">Couldn\'t create it. Try again.</string>
     <string name="linked_ended">You\'re back on your own account: the group or page isn\'t available any more.</string>
+    <string name="chat_reply">Reply</string>
+    <string name="chat_copy">Copy</string>
+    <string name="chat_replying_to">Replying to %1$s</string>
+    <string name="chat_replying_to_self">Replying to yourself</string>
+    <string name="chat_cancel_reply">Cancel reply</string>
+    <string name="chat_new_group">New group</string>
+    <string name="chat_group_name_optional">Group name (optional)</string>
+    <string name="chat_group_pick_two">Tick at least two people.</string>
+    <string name="chat_create_group">Create group (%1$d)</string>
+    <string name="chat_create_group_failed">Couldn\'t create the group. Try again.</string>
+    <string name="chat_group_photo_add">Add group photo</string>
+    <string name="chat_group_photo_change">Change group photo</string>
 </resources>
