@@ -1,6 +1,6 @@
-What's new in 0.40.1:
+What's new in 0.41.0:
+- Swipe a full-screen photo up or down to close it
 - Camera photos upload with correct colours
-- Groups and pages: in Settings, create a group or page and switch to it to post as it, change its photo and description, and accept members.
+- Groups and pages: in Settings, create a group or page and switch to it to post as it.
 - Simpler sign-up in the app: email, login and password; you pick your display name once the account exists
 - Links to Larpnet and the Fediverse open in the app
-- Tapping a notification opens the post
