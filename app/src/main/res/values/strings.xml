@@ -458,4 +458,7 @@
     <string name="people_accept">Akceptuj</string>
     <string name="people_accept_follow_back">Akceptuj i obserwuj</string>
     <string name="people_decline">Odrzuć</string>
+    <string name="post_hidden">Wpis ukryty</string>
+    <string name="post_hidden_where">Ustawienia → Ukryte wpisy</string>
+    <string name="post_hidden_undo">Cofnij</string>
 </resources>

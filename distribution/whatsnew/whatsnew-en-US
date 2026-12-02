@@ -1,6 +1,5 @@
-What's new in 0.42.0:
-- Chat: reply to a specific message and add emoji reactions (long-press a message)
-- Chat: start a group conversation with several people, and set a group photo
-- Users: categories – everyone, following, followers, friends of friends and follow requests
+What's new in 0.43.0:
+- After hiding a post you can undo it; hidden posts are in Settings → Hidden posts
+- Chat: reply to a specific message, emoji reactions, group conversations and a group photo
+- Users: categories – everyone, following, followers, friends of friends and requests
 - Swipe a full-screen photo up or down to close it
-- Camera photos upload with correct colours

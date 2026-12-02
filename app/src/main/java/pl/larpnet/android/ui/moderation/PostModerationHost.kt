@@ -1,5 +1,18 @@
 package pl.larpnet.android.ui.moderation
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import kotlinx.coroutines.delay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
@@ -50,11 +63,17 @@ class PostModerationHost(
         private set
     var error by mutableStateOf<String?>(null)
         private set
+    /** The post just hidden, for the "Post hidden · Undo" message; cleared when it goes away. */
+    var justHidden by mutableStateOf<String?>(null)
+        private set
 
     fun actionsFor(status: Status): StatusModerationActions {
         val display = status.reblog ?: status
         return StatusModerationActions(
-            onHidePost = { hiddenPostsStore.add(display.id) },
+            onHidePost = {
+                hiddenPostsStore.add(display.id)
+                justHidden = display.id
+            },
             onBlockPost = { blockPostTarget = display },
             onBlockAccount = { blockAccountTarget = display.account },
             onReportPost = { reportTarget = ReportTarget(display.account.id, display.account.acct, listOf(display.id)) },
@@ -101,6 +120,15 @@ class PostModerationHost(
     fun dismissError() {
         error = null
     }
+
+    fun undoHide() {
+        justHidden?.let { hiddenPostsStore.remove(it) }
+        justHidden = null
+    }
+
+    fun dismissHidden() {
+        justHidden = null
+    }
 }
 
 @Composable
@@ -121,6 +149,36 @@ fun rememberPostModerationHost(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PostModerationDialogs(host: PostModerationHost) {
+    // Right after hiding a post: undo, and where to find it later (Settings → Hidden posts).
+    host.justHidden?.let { hidden ->
+        LaunchedEffect(hidden) {
+            delay(8000)
+            if (host.justHidden == hidden) host.dismissHidden()
+        }
+        Popup(alignment = Alignment.BottomCenter, offset = IntOffset(0, -260)) {
+            Surface(
+                color = MaterialTheme.colorScheme.inverseSurface,
+                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+                shape = RoundedCornerShape(12.dp),
+                shadowElevation = 6.dp,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                ) {
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Text(stringResource(R.string.post_hidden), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(R.string.post_hidden_where), style = MaterialTheme.typography.bodySmall)
+                    }
+                    TextButton(onClick = host::undoHide) {
+                        Text(stringResource(R.string.post_hidden_undo), color = MaterialTheme.colorScheme.inversePrimary)
+                    }
+                }
+            }
+        }
+    }
+
     host.blockPostTarget?.let {
         AlertDialog(
             onDismissRequest = host::dismissBlockPost,
