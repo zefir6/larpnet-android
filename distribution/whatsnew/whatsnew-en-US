@@ -1,5 +1,3 @@
-What's new in 0.44.0:
-- Profile: tap "Followers" or "Following" to see that person's contacts
-- Profiles show more: birthday, location, website, Matrix, tags and custom fields
-- After hiding a post you can undo it; hidden posts are in Settings → Hidden posts
-- Chat: reply to a specific message, emoji reactions, group conversations and a group photo
+What's new in 0.45.0:
+- The Home icon in the bottom bar takes you Home again, also from your own profile
+- Switching tabs right after first login no longer piles up screens

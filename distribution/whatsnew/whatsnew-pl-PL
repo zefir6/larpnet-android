@@ -1,5 +1,3 @@
-Co nowego w 0.44.0:
-- Profil: dotknij „Obserwujący” lub „Obserwowani”, żeby zobaczyć kontakty tej osoby
-- Profil pokazuje więcej informacji: urodziny, miejscowość, stronę www, Matrix, tagi i własne pola
-- Po ukryciu wpisu pojawia się „Cofnij”, a ukryte wpisy znajdziesz w Ustawieniach → Ukryte wpisy
-- Czat: odpowiedzi na konkretne wiadomości, reakcje emoji, rozmowy grupowe i zdjęcie grupy
+Co nowego w 0.45.0:
+- Ikonka domku na dolnym pasku znów przenosi na Stronę główną także z Twojego profilu
+- Przełączanie zakładek tuż po pierwszym logowaniu nie odkłada już ekranów jeden na drugim

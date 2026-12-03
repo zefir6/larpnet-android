@@ -149,16 +149,38 @@ private val topLevelRoutes = AppDestination.entries.map { it.route }.toSet() + R
  * except [AppDestination.PROFILE] -- see [NavigationLayoutStore]'s doc comment on why Profile is
  * excluded. */
 private fun NavHostController.navigateToTopLevel(route: String) {
+    // Home is the root of the back stack once logged in, so going there is a plain pop. It
+    // mustn't go through navigate(restoreState = true): a non-inclusive popUpTo(Home) with
+    // saveState files the popped entries under Home's own id too, so "restoring" Home brought
+    // back whatever was on top of it -- tapping Home on Profile (pushed without popUpTo, see
+    // navigateToDestination) just re-opened Profile.
+    if (route == Routes.HOME) {
+        if (currentDestination?.route == Routes.HOME) return
+        if (popBackStack(Routes.HOME, inclusive = false, saveState = true)) return
+    }
     navigate(route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
+        popUpTo(topLevelRoot()) { saveState = true }
         launchSingleTop = true
         restoreState = true
     }
 }
 
+/** Home rather than graph.findStartDestination(): after a fresh login the graph's start is
+ * Login, which was popped, so popUpTo(start) matched nothing and every tab tap stacked another
+ * entry. */
+private fun NavHostController.topLevelRoot(): Int =
+    runCatching { getBackStackEntry(Routes.HOME).destination.id }.getOrNull()
+        ?: graph.findStartDestination().id
+
 private fun NavHostController.navigateToDestination(destination: AppDestination) {
     if (destination == AppDestination.PROFILE) {
-        navigate(destination.route) { launchSingleTop = true }
+        // Still no restoreState (Profile reloads on every visit), but it pops back to Home like
+        // a tab: pushed on top of another tab, Profile was saved into *that* tab's state, so
+        // going back to e.g. Larpnet later re-opened Profile instead.
+        navigate(destination.route) {
+            popUpTo(topLevelRoot()) { saveState = true }
+            launchSingleTop = true
+        }
     } else {
         navigateToTopLevel(destination.route)
     }
