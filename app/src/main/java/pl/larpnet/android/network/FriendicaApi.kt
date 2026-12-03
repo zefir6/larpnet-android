@@ -4,6 +4,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import pl.larpnet.android.data.model.Account
+import pl.larpnet.android.data.model.ProfileDetails
 import pl.larpnet.android.data.model.Circle
 import pl.larpnet.android.data.model.Conversation
 import pl.larpnet.android.data.model.DirectMessage
@@ -114,6 +115,10 @@ interface FriendicaApi {
 
     @GET("api/v1/accounts/{id}/followers")
     suspend fun followers(@Path("id") id: String, @Query("max_id") maxId: String? = null, @Query("limit") limit: Int = 40): Response<List<Account>>
+
+    /** Larpnet: birthday, location, homepage, custom fields... and whether contacts are visible (`LarpnetProfile.php`). */
+    @GET("api/v1/larpnet/accounts/{id}/profile")
+    suspend fun profileDetails(@Path("id") id: String): ProfileDetails
 
     /** Pending incoming follow requests (standard Mastodon endpoint, Link-header paged). */
     @GET("api/v1/follow_requests")

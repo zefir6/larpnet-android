@@ -7,6 +7,7 @@ import pl.larpnet.android.data.model.Account
 import pl.larpnet.android.data.model.Circle
 import pl.larpnet.android.data.model.FollowerEntry
 import pl.larpnet.android.data.model.Preferences
+import pl.larpnet.android.data.model.ProfileDetails
 import pl.larpnet.android.data.model.Relationship
 import pl.larpnet.android.network.FriendicaApi
 import pl.larpnet.android.network.NetworkError
@@ -21,6 +22,8 @@ class ProfileRepository(private val apiProvider: () -> FriendicaApi) {
     suspend fun preferences(): Result<Preferences> = safeApiCall { apiProvider().preferences() }
 
     suspend fun account(id: String): Result<Account> = safeApiCall { apiProvider().getAccount(id) }
+
+    suspend fun details(id: String): Result<ProfileDetails> = safeApiCall { apiProvider().profileDetails(id) }
 
     suspend fun updateProfile(
         displayName: String?,

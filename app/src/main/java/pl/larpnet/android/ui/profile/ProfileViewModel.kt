@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import pl.larpnet.android.data.model.Account
+import pl.larpnet.android.data.model.ProfileDetails
 import pl.larpnet.android.data.model.Relationship
 import pl.larpnet.android.data.model.Status
 import pl.larpnet.android.data.repository.AuthRepository
@@ -20,6 +21,8 @@ data class ProfileUiState(
     val isOwn: Boolean,
     val account: Account? = null,
     val relationship: Relationship? = null,
+    /** Null until loaded, or when the server is too old for it (then nothing extra shows). */
+    val details: ProfileDetails? = null,
     val statuses: List<Status> = emptyList(),
     val isLoading: Boolean = true,
     val isLoadingMore: Boolean = false,
@@ -69,6 +72,11 @@ class ProfileViewModel(
                 return@launch
             }
             resolvedAccountId = account.id
+
+            // Extra profile data: never fails the screen.
+            launch {
+                profileRepository.details(account.id).onSuccess { uiState = uiState.copy(details = it) }
+            }
 
             val relationship = if (accountId != null) {
                 profileRepository.relationship(account.id).getOrNull()

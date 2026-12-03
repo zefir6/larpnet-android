@@ -1,5 +1,6 @@
 package pl.larpnet.android.ui.profile
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,6 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import pl.larpnet.android.R
+import pl.larpnet.android.data.model.ProfileDetailField
 import pl.larpnet.android.data.model.Status
 import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.domain.html.HtmlParser
@@ -67,6 +69,7 @@ fun ProfileScreen(
     onOpenAlbums: () -> Unit = {},
     onOpenMedia: () -> Unit = {},
     onOpenChat: (String) -> Unit = {},
+    onOpenContacts: (accountId: String, tab: ContactsTab) -> Unit = { _, _ -> },
 ) {
     val appContainer = rememberAppContainer()
     val viewModel: ProfileViewModel = viewModel(
@@ -164,6 +167,7 @@ fun ProfileScreen(
                         avatarVersion = avatarVersion,
                         onToggleFollow = viewModel::toggleFollow,
                         onOpenChat = onOpenChat,
+                        onOpenContacts = onOpenContacts,
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
@@ -195,6 +199,7 @@ private fun ProfileHeader(
     avatarVersion: Long,
     onToggleFollow: () -> Unit,
     onOpenChat: (String) -> Unit,
+    onOpenContacts: (accountId: String, tab: ContactsTab) -> Unit,
 ) {
     val account = state.account ?: return
     val bioNodes = remember(account.note) { HtmlParser.parse(account.note) }
@@ -229,10 +234,34 @@ private fun ProfileHeader(
             HtmlContent(bioNodes, modifier = Modifier.padding(top = 8.dp))
         }
 
+        val details = state.details
+        if (details != null && details.fields.isNotEmpty()) {
+            ProfileDetailsSection(details.fields, modifier = Modifier.padding(top = 12.dp))
+        }
+
+        // Followers/following open the contact lists (web: the profile's "Kontakty" tab), unless
+        // the person hides their contacts.
+        val contactsVisible = details?.contactsVisible != false
         Row(modifier = Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ProfileStat(account.statusesCount, stringResource(R.string.profile_posts))
-            ProfileStat(account.followersCount, stringResource(R.string.profile_followers))
-            ProfileStat(account.followingCount, stringResource(R.string.profile_following))
+            ProfileStat(
+                account.followersCount,
+                stringResource(R.string.profile_followers),
+                onClick = if (contactsVisible) ({ onOpenContacts(account.id, ContactsTab.FOLLOWERS) }) else null,
+            )
+            ProfileStat(
+                account.followingCount,
+                stringResource(R.string.profile_following),
+                onClick = if (contactsVisible) ({ onOpenContacts(account.id, ContactsTab.FOLLOWING) }) else null,
+            )
+        }
+        if (!contactsVisible) {
+            Text(
+                stringResource(R.string.profile_contacts_hidden),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
 
         if (!state.isOwn) {
@@ -262,9 +291,28 @@ private fun ProfileHeader(
     }
 }
 
+/** Birthday, location, homepage, custom fields... -- the web profile's "Profil" tab. */
 @Composable
-private fun ProfileStat(count: Long, label: String) {
-    Column {
+private fun ProfileDetailsSection(fields: List<ProfileDetailField>, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        fields.forEach { field ->
+            val nodes = remember(field.value) { HtmlParser.parse(field.value) }
+            Column {
+                Text(
+                    text = field.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                HtmlContent(nodes)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileStat(count: Long, label: String, onClick: (() -> Unit)? = null) {
+    Column(modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier) {
         Text(text = count.toString(), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyLarge)
         Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
