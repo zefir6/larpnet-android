@@ -81,6 +81,8 @@ import pl.larpnet.android.ui.groups.LinkedAccountsScreen
 import pl.larpnet.android.ui.compose.ComposeScreen
 import pl.larpnet.android.ui.directory.DirectoryScreen
 import pl.larpnet.android.ui.following.FollowedThreadsScreen
+import pl.larpnet.android.ui.profile.ContactsTab
+import pl.larpnet.android.ui.profile.ProfileContactsScreen
 import pl.larpnet.android.ui.login.LoginScreen
 import pl.larpnet.android.ui.register.RegisterScreen
 import pl.larpnet.android.ui.media.MediaGridScreen
@@ -108,6 +110,7 @@ internal object Routes {
     const val PROFILE = "profile"
     const val THREAD = "thread/{statusId}"
     const val OTHER_PROFILE = "profile/{accountId}"
+    const val PROFILE_CONTACTS = "profile/{accountId}/contacts?tab={tab}"
     const val EDIT_PROFILE = "edit_profile"
     const val SETTINGS = "settings"
     const val LINKED_ACCOUNTS = "linked_accounts"
@@ -551,6 +554,7 @@ fun LarpnetNavGraph(
                     onOpenAlbums = { navController.navigateToDestination(AppDestination.ALBUMS) },
                     onOpenMedia = { navController.navigateToDestination(AppDestination.MEDIA) },
                     onOpenChat = { nickname -> navController.navigate(chatThreadNicknameRoute(nickname)) },
+                    onOpenContacts = { id, tab -> navController.navigate("profile/$id/contacts?tab=${tab.name}") },
                 )
             }
 
@@ -591,6 +595,22 @@ fun LarpnetNavGraph(
                     onSearch = onSearch,
                     onOpenHashtag = onOpenHashtag,
                     onOpenChat = { nickname -> navController.navigate(chatThreadNicknameRoute(nickname)) },
+                    onOpenContacts = { id, tab -> navController.navigate("profile/$id/contacts?tab=${tab.name}") },
+                )
+            }
+
+            composable(
+                Routes.PROFILE_CONTACTS,
+                arguments = listOf(
+                    navArgument("accountId") { type = NavType.StringType },
+                    navArgument("tab") { type = NavType.StringType; defaultValue = ContactsTab.FOLLOWERS.name },
+                ),
+            ) { entry ->
+                ProfileContactsScreen(
+                    accountId = entry.arguments?.getString("accountId").orEmpty(),
+                    initialTab = ContactsTab.entries.firstOrNull { it.name == entry.arguments?.getString("tab") } ?: ContactsTab.FOLLOWERS,
+                    onBack = { navController.popBackStack() },
+                    onOpenProfile = onOpenProfile,
                 )
             }
 

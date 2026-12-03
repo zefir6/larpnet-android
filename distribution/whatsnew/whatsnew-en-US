@@ -1,5 +1,5 @@
-What's new in 0.43.0:
+What's new in 0.44.0:
+- Profile: tap "Followers" or "Following" to see that person's contacts
+- Profiles show more: birthday, location, website, Matrix, tags and custom fields
 - After hiding a post you can undo it; hidden posts are in Settings → Hidden posts
 - Chat: reply to a specific message, emoji reactions, group conversations and a group photo
-- Users: categories – everyone, following, followers, friends of friends and requests
-- Swipe a full-screen photo up or down to close it

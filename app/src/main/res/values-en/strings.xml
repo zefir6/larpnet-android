@@ -162,6 +162,9 @@
     <string name="profile_followers">Followers</string>
     <string name="profile_following">Following</string>
     <string name="profile_posts">Posts</string>
+    <string name="profile_contacts_title">Contacts</string>
+    <string name="profile_contacts_empty">Nobody here yet.</string>
+    <string name="profile_contacts_hidden">Contacts hidden</string>
     <string name="profile_logout">Log out</string>
     <string name="edit_profile_title">Edit profile</string>
     <string name="edit_profile_display_name">Display name</string>
