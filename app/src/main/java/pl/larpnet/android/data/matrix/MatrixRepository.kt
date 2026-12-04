@@ -439,7 +439,18 @@ class MatrixRepository(
         val result = mutableListOf<ChatRoom>()
         for (room in activeClient.rooms()) {
             room.use {
-                if (it.membership() == Membership.JOINED) {
+                if (it.membership() == Membership.INVITED && it.id() !in joiningInvites) {
+                    // Still an invite after acceptLocalInvites: from another server, or the join
+                    // failed. Listed so it can be accepted rather than only reachable from a push.
+                    val inviter = runCatching { it.inviter() }.getOrNull()
+                    result.add(
+                        ChatRoom(
+                            id = it.id(), name = displayNameFor(it), preview = null,
+                            timestampMillis = previewFor(it).second, avatarUrl = it.avatarUrl(),
+                            isInvite = true, inviterName = inviter?.let { m -> resolvedName(m.userId, m.displayName) },
+                        ),
+                    )
+                } else if (it.membership() == Membership.JOINED) {
                     val name = displayNameFor(it)
                     val (previewText, timestampMillis) = previewFor(it)
                     val muted = it.id() in mutes
@@ -611,6 +622,32 @@ class MatrixRepository(
      * not `room.displayName()`, because for a 1:1 DM `displayName()` always prefers the other
      * person's own name -- same reason `RoomInfoModal.jsx` hides rename there.
      */
+    /** The invite for [roomId] when this account is invited but hasn't joined, else null. */
+    suspend fun pendingInvite(roomId: String): ChatInvite? {
+        val activeClient = ensureClient()
+        return activeClient.getRoom(roomId)?.use { room ->
+            if (room.membership() != Membership.INVITED) return@use null
+            val inviter = runCatching { room.inviter() }.getOrNull()
+            ChatInvite(
+                roomId = roomId,
+                roomName = displayNameFor(room),
+                inviterName = inviter?.let { resolvedName(it.userId, it.displayName) },
+                isLocal = inviter != null && serverName != null && inviter.userId.substringAfter(':') == serverName,
+            )
+        }
+    }
+
+    /** Joins [roomId] (accepting its invite). */
+    suspend fun acceptInvite(roomId: String) {
+        val activeClient = ensureClient()
+        val room = activeClient.getRoom(roomId) ?: error("Room not found: $roomId")
+        try {
+            room.join()
+        } finally {
+            room.close()
+        }
+    }
+
     /** The same name the room list shows for [roomId] (see [displayNameFor]). */
     suspend fun roomDisplayName(roomId: String): String? {
         val activeClient = ensureClient()
@@ -1478,6 +1515,13 @@ class MatrixRepository(
      * else its members' resolved names -- not the SDK's computed name, which is built from the
      * (here always empty, see [otherMemberIds]) heroes and so ends up as bare localparts. */
     private suspend fun displayNameFor(room: Room): String {
+        // A room with its own name is a group: use the name even when only one other member is
+        // known -- an invite shows us only the inviter, and a group of two has one other member,
+        // so both were named after that person and looked like a DM (toperz, 2026-12-04).
+        // Direct chats keep the partner's name, even if someone named them.
+        room.rawName()?.takeIf { it.isNotBlank() }?.let { name ->
+            if (!runCatching { room.isDirect() }.getOrDefault(false)) return name
+        }
         val others = otherMemberIds(room)
         if (others.size == 1) {
             val peer = others[0]

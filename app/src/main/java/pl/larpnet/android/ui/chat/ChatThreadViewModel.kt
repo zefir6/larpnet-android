@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import pl.larpnet.android.R
 import pl.larpnet.android.ui.common.UploadImageEncoder
+import pl.larpnet.android.data.matrix.ChatInvite
 import pl.larpnet.android.data.matrix.ChatMessage
 import pl.larpnet.android.data.matrix.ChatTimelineHandle
 import pl.larpnet.android.data.matrix.MatrixRepository
@@ -50,6 +51,12 @@ data class ChatThreadUiState(
     val errorRes: Int? = null,
     /** The message the next send replies to (chosen from a message's long-press menu). */
     val replyingTo: ChatMessage? = null,
+    /** Set while this room is an invite not accepted yet: the screen shows Accept / Decline
+     * instead of the timeline and send box, which can't work before joining. */
+    val invite: ChatInvite? = null,
+    val isAnsweringInvite: Boolean = false,
+    /** The invite was declined: the screen goes back. */
+    val declined: Boolean = false,
 )
 
 /**
@@ -104,22 +111,71 @@ class ChatThreadViewModel(
                         roomId
                     }
                 }
-                val info = runCatching { repository.roomInfo(roomId) }.getOrNull()
-                val isGroup = info?.isGroup ?: false
-                val peer = info?.members?.singleOrNull()?.takeIf { !isGroup }
-                uiState = uiState.copy(avatarUrl = info?.avatarUrl ?: peer?.avatarUrl, peerUserId = peer?.userId)
-                val newHandle = repository.openTimeline(roomId)
-                handle = newHandle
-                uiState = uiState.copy(roomId = roomId, isGroup = isGroup, isLoading = false)
-                // Suspends for the lifetime of this screen -- viewModelScope is cancelled in
-                // onCleared(), which is what actually ends this collection.
-                newHandle.messages.collect { snapshot ->
-                    uiState = uiState.copy(messages = snapshot)
-                    markReadIfVisible()
+                // Opened from a notification (or a remote invite in the list): an invited room
+                // has no timeline we can read or send to until it's joined. Local invites are
+                // joined straight away, same policy as the room list's acceptLocalInvites.
+                val invite = runCatching { repository.pendingInvite(roomId) }.getOrNull()
+                if (invite != null) {
+                    uiState = uiState.copy(roomName = invite.roomName)
+                    if (!invite.isLocal || runCatching { repository.acceptInvite(roomId) }.isFailure) {
+                        uiState = uiState.copy(invite = invite, isLoading = false)
+                        return@launch
+                    }
+                    runCatching { repository.roomDisplayName(roomId) }.getOrNull()
+                        ?.let { uiState = uiState.copy(roomName = it) }
                 }
+                openRoom(roomId)
             } catch (e: Exception) {
                 uiState = uiState.copy(isLoading = false, error = e.message)
             }
+        }
+    }
+
+    /** Accept: join, then load the room as usual. */
+    fun acceptInvite() {
+        val invite = uiState.invite ?: return
+        uiState = uiState.copy(isAnsweringInvite = true, error = null)
+        viewModelScope.launch {
+            try {
+                repository.acceptInvite(invite.roomId)
+                runCatching { repository.roomDisplayName(invite.roomId) }.getOrNull()
+                    ?.let { uiState = uiState.copy(roomName = it) }
+                uiState = uiState.copy(invite = null, isAnsweringInvite = false, isLoading = true)
+                openRoom(invite.roomId)
+            } catch (e: Exception) {
+                uiState = uiState.copy(isAnsweringInvite = false, isLoading = false, error = e.message)
+            }
+        }
+    }
+
+    /** Decline: leave the invited room; the screen then goes back. */
+    fun declineInvite() {
+        val invite = uiState.invite ?: return
+        uiState = uiState.copy(isAnsweringInvite = true, error = null)
+        viewModelScope.launch {
+            try {
+                repository.leaveRoom(invite.roomId)
+                uiState = uiState.copy(isAnsweringInvite = false, declined = true)
+            } catch (e: Exception) {
+                uiState = uiState.copy(isAnsweringInvite = false, error = e.message)
+            }
+        }
+    }
+
+    /** Loads a joined room's header and live timeline; suspends for the life of the screen. */
+    private suspend fun openRoom(roomId: String) {
+        val info = runCatching { repository.roomInfo(roomId) }.getOrNull()
+        val isGroup = info?.isGroup ?: false
+        val peer = info?.members?.singleOrNull()?.takeIf { !isGroup }
+        uiState = uiState.copy(avatarUrl = info?.avatarUrl ?: peer?.avatarUrl, peerUserId = peer?.userId)
+        val newHandle = repository.openTimeline(roomId)
+        handle = newHandle
+        uiState = uiState.copy(roomId = roomId, isGroup = isGroup, isLoading = false)
+        // Suspends for the lifetime of this screen -- viewModelScope is cancelled in
+        // onCleared(), which is what actually ends this collection.
+        newHandle.messages.collect { snapshot ->
+            uiState = uiState.copy(messages = snapshot)
+            markReadIfVisible()
         }
     }
 

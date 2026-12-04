@@ -462,4 +462,8 @@
     <string name="post_hidden">Post hidden</string>
     <string name="post_hidden_where">Settings → Hidden posts</string>
     <string name="post_hidden_undo">Undo</string>
+    <string name="chat_invite_from">%1$s invited you to this conversation</string>
+    <string name="chat_invite_pending">Conversation invite</string>
+    <string name="chat_invite_accept">Join</string>
+    <string name="chat_invite_decline">Decline</string>
 </resources>
