@@ -172,7 +172,13 @@ private fun ChatRoomRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Medium,
             )
-            room.preview?.let {
+            val preview = if (room.isInvite) {
+                room.inviterName?.let { stringResource(R.string.chat_invite_from, it) }
+                    ?: stringResource(R.string.chat_invite_pending)
+            } else {
+                room.preview
+            }
+            preview?.let {
                 Text(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,

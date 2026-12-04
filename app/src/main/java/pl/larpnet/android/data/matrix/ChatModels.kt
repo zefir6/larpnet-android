@@ -33,6 +33,21 @@ data class ChatRoom(
      * keep that field's avatar-source-priority meaning), this is for ranking/identifying DM
      * partners (see [MatrixRepository.suggestedDmNicknames]), not avatar lookup. */
     val dmPeerUserId: String? = null,
+    /** An invite not accepted yet (one from another server, or a local one whose auto-join
+     * failed): the row shows [inviterName] instead of a preview, and opening it offers
+     * Accept / Decline (see [MatrixRepository.pendingInvite]). */
+    val isInvite: Boolean = false,
+    val inviterName: String? = null,
+)
+
+/** A room this account is invited to but hasn't joined: [roomName] is the room's own name from
+ * the invite (a DM invite has none, so then the inviter's name), [isLocal] whether the inviter
+ * is on this homeserver (those are joined without asking, see `acceptLocalInvites`). */
+data class ChatInvite(
+    val roomId: String,
+    val roomName: String,
+    val inviterName: String?,
+    val isLocal: Boolean,
 )
 
 /** One message in a room's timeline -- [ChatTimelineHandle]'s output shape. */

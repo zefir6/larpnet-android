@@ -1,3 +1,3 @@
-What's new in 0.45.0:
-- The Home icon in the bottom bar takes you Home again, also from your own profile
-- Switching tabs right after first login no longer piles up screens
+What's new in 0.46.0:
+- A group chat invite opens as an invite: the group's name and who invited you, with Join and Decline
+- Opening an invite from a notification no longer shows an empty chat you can't send in

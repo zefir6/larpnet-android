@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -88,6 +89,7 @@ import java.text.SimpleDateFormat
 import java.util.Locale
 import kotlinx.coroutines.launch
 import pl.larpnet.android.R
+import pl.larpnet.android.data.matrix.ChatInvite
 import pl.larpnet.android.data.matrix.ChatMessage
 import pl.larpnet.android.data.matrix.MatrixRepository
 import pl.larpnet.android.di.rememberAppContainer
@@ -116,6 +118,9 @@ fun ChatThreadScreen(
         },
     )
     val state = viewModel.uiState
+    LaunchedEffect(state.declined) {
+        if (state.declined) onBack()
+    }
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val groups = remember(state.messages) { ChatMessageGrouping.build(state.messages) }
@@ -257,6 +262,17 @@ fun ChatThreadScreen(
             )
         },
     ) { padding ->
+        state.invite?.let { invite ->
+            InvitePrompt(
+                invite = invite,
+                busy = state.isAnsweringInvite,
+                error = state.error,
+                onAccept = viewModel::acceptInvite,
+                onDecline = viewModel::declineInvite,
+                modifier = Modifier.padding(padding),
+            )
+            return@Scaffold
+        }
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when {
@@ -346,6 +362,49 @@ fun ChatThreadScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+/** An invite not accepted yet: who invited you, and Accept / Decline. Shown instead of the
+ * timeline and send box, which only work once the room is joined. */
+@Composable
+private fun InvitePrompt(
+    invite: ChatInvite,
+    busy: Boolean,
+    error: String?,
+    onAccept: () -> Unit,
+    onDecline: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(invite.roomName, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.size(8.dp))
+        Text(
+            invite.inviterName?.let { stringResource(R.string.chat_invite_from, it) }
+                ?: stringResource(R.string.chat_invite_pending),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.size(24.dp))
+        if (busy) {
+            CircularProgressIndicator()
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = onDecline) { Text(stringResource(R.string.chat_invite_decline)) }
+                Button(
+                    onClick = onAccept,
+                    colors = ButtonDefaults.buttonColors(containerColor = LarpnetAccent),
+                ) { Text(stringResource(R.string.chat_invite_accept)) }
+            }
+        }
+        error?.let {
+            Spacer(Modifier.size(12.dp))
+            Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
         }
     }
 }

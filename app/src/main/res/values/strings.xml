@@ -464,4 +464,8 @@
     <string name="post_hidden">Wpis ukryty</string>
     <string name="post_hidden_where">Ustawienia → Ukryte wpisy</string>
     <string name="post_hidden_undo">Cofnij</string>
+    <string name="chat_invite_from">%1$s zaprasza cię do tej rozmowy</string>
+    <string name="chat_invite_pending">Zaproszenie do rozmowy</string>
+    <string name="chat_invite_accept">Dołącz</string>
+    <string name="chat_invite_decline">Odrzuć</string>
 </resources>

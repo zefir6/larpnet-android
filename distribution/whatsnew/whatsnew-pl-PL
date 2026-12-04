@@ -1,3 +1,3 @@
-Co nowego w 0.45.0:
-- Ikonka domku na dolnym pasku znów przenosi na Stronę główną także z Twojego profilu
-- Przełączanie zakładek tuż po pierwszym logowaniu nie odkłada już ekranów jeden na drugim
+Co nowego w 0.46.0:
+- Zaproszenie do rozmowy grupowej otwiera się jako zaproszenie: widać nazwę grupy i kto zaprasza, z przyciskami Dołącz i Odrzuć
+- Zaproszenie z powiadomienia nie otwiera już pustej rozmowy, w której nie da się nic wysłać
