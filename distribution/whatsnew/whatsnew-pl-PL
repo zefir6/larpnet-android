@@ -1,3 +1,4 @@
-Co nowego w 0.46.0:
-- Zaproszenie do rozmowy grupowej otwiera się jako zaproszenie: widać nazwę grupy i kto zaprasza, z przyciskami Dołącz i Odrzuć
-- Zaproszenie z powiadomienia nie otwiera już pustej rozmowy, w której nie da się nic wysłać
+Co nowego w 0.47.0:
+- Odpowiedź na wpis otwiera mały panel u dołu ekranu: widać, komu odpowiadasz, wpisujesz tekst i wysyłasz
+- Przycisk „Pełny edytor” przenosi szkic do pełnego edytora (widoczność, zdjęcia, tagi, ankiety)
+- Wysłana odpowiedź od razu pojawia się w otwartym wątku

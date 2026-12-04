@@ -31,6 +31,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -79,6 +81,7 @@ import pl.larpnet.android.ui.groups.ActingAsBanner
 import pl.larpnet.android.ui.groups.CreateLinkedAccountScreen
 import pl.larpnet.android.ui.groups.LinkedAccountsScreen
 import pl.larpnet.android.ui.compose.ComposeScreen
+import pl.larpnet.android.ui.compose.ReplySheet
 import pl.larpnet.android.ui.directory.DirectoryScreen
 import pl.larpnet.android.ui.following.FollowedThreadsScreen
 import pl.larpnet.android.ui.profile.ContactsTab
@@ -190,6 +193,8 @@ private fun threadRoute(statusId: String) = "thread/$statusId"
 private fun profileRoute(accountId: String) = "profile/$accountId"
 private fun composeRoute(replyToId: String? = null) = if (replyToId != null) "compose?replyToId=$replyToId" else "compose"
 private fun composeWithTextRoute(text: String) = "compose?text=${Uri.encode(text)}"
+private fun composeReplyWithTextRoute(replyToId: String, text: String) =
+    if (text.isBlank()) composeRoute(replyToId) else "compose?replyToId=$replyToId&text=${Uri.encode(text)}"
 private fun messageThreadRoute(accountId: String, conversationId: String? = null) =
     if (conversationId != null) "messages/thread/$accountId?conversationId=$conversationId" else "messages/thread/$accountId"
 private fun chatThreadRoomRoute(id: String, name: String) =
@@ -345,7 +350,39 @@ fun LarpnetNavGraph(
                 .onFailure { Toast.makeText(context, R.string.profile_open_failed, Toast.LENGTH_SHORT).show() }
         }
     }
-    val onReply: (Status) -> Unit = { navController.navigate(composeRoute(it.id)) }
+    // Reply opens the small ReplySheet; its "full editor" button moves the draft into the
+    // full ComposeScreen. The draft survives closing the sheet, for the same post.
+    var replyTarget by remember { mutableStateOf<Status?>(null) }
+    var replyDraftFor by remember { mutableStateOf<String?>(null) }
+    var replyDraft by remember { mutableStateOf("") }
+    val onReply: (Status) -> Unit = { status ->
+        if (replyDraftFor != status.id) {
+            replyDraftFor = status.id
+            replyDraft = ""
+        }
+        replyTarget = status
+    }
+    replyTarget?.let { target ->
+        ReplySheet(
+            replyTo = target,
+            initialText = replyDraft,
+            statusRepository = appContainer.statusRepository,
+            onDraftChange = { replyDraft = it },
+            onDismiss = { replyTarget = null },
+            onExpand = { text ->
+                replyTarget = null
+                replyDraft = ""
+                replyDraftFor = null
+                navController.navigate(composeReplyWithTextRoute(target.id, text))
+            },
+            onPosted = {
+                replyTarget = null
+                replyDraft = ""
+                replyDraftFor = null
+                Toast.makeText(context, R.string.reply_sheet_sent, Toast.LENGTH_SHORT).show()
+            },
+        )
+    }
 
     // Links: tapped in a post (LocalUriHandler below) or the app was opened with one. Fediverse
     // posts and profiles open natively, resolved through our server; the rest go to the browser.
