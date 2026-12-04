@@ -51,6 +51,10 @@ class ThreadViewModel(
     private var tree: ThreadNode? = null
     private var excludedIds: Set<String> = emptySet()
 
+    // Every post id in the loaded thread (ancestors, focus, all replies): a reply posted to any
+    // of them reloads the thread, see init.
+    private var threadIds: Set<String> = emptySet()
+
     /** The thread's actual root post, not necessarily [statusId] (the user may have opened a
      * reply deep in the conversation) -- what thread-following keys off. */
     private val threadRootId: String
@@ -62,6 +66,11 @@ class ThreadViewModel(
     init {
         load()
         viewModelScope.launch {
+            statusRepository.posted.collect { posted ->
+                if (posted.inReplyToId != null && posted.inReplyToId in threadIds) load(quiet = true)
+            }
+        }
+        viewModelScope.launch {
             combine(hiddenPostsStore.ids, blockedPostsStore.ids) { hidden, blocked -> (hidden + blocked).toSet() }
                 .collect { excluded ->
                     excludedIds = excluded
@@ -70,27 +79,30 @@ class ThreadViewModel(
         }
     }
 
-    fun load() {
-        uiState = uiState.copy(isLoading = true, error = null)
+    /** [quiet]: refresh in place after a reply was posted -- no spinner, no scroll back to the
+     * focused post, collapsed branches stay collapsed, and a failed fetch keeps what's shown. */
+    fun load(quiet: Boolean = false) {
+        if (!quiet) uiState = uiState.copy(isLoading = true, error = null)
         viewModelScope.launch {
             val statusResult = statusRepository.get(statusId)
             val focus = statusResult.getOrElse {
-                uiState = uiState.copy(isLoading = false, error = it.message)
+                if (!quiet) uiState = uiState.copy(isLoading = false, error = it.message)
                 return@launch
             }
 
             val contextResult = statusRepository.context(statusId)
             val context = contextResult.getOrElse {
-                uiState = uiState.copy(isLoading = false, error = it.message, focus = focus)
+                if (!quiet) uiState = uiState.copy(isLoading = false, error = it.message, focus = focus)
                 return@launch
             }
 
             tree = buildThreadTree(focus, context.descendants)
+            threadIds = (context.ancestors + focus + context.descendants).map { it.id }.toSet()
             uiState = uiState.copy(
                 isLoading = false,
                 ancestors = context.ancestors,
                 focus = focus,
-                collapsedIds = emptySet(),
+                collapsedIds = if (quiet) uiState.collapsedIds else emptySet(),
             )
             refreshDescendants()
 

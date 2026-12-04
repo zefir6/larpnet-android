@@ -97,6 +97,11 @@
     <!-- Compose -->
     <string name="compose_title_new">Nowy wpis</string>
     <string name="compose_title_reply">Odpowiedź</string>
+    <string name="reply_sheet_to">Odpowiedź dla: %1$s</string>
+    <string name="reply_sheet_hint">Napisz odpowiedź…</string>
+    <string name="reply_sheet_send">Wyślij</string>
+    <string name="reply_sheet_full_editor">Pełny edytor</string>
+    <string name="reply_sheet_sent">Odpowiedź wysłana</string>
     <string name="compose_hint">Co słychać w Waszym larpie?</string>
     <string name="compose_spoiler_hint">Temat / ostrzeżenie o zawartości (opcjonalnie)</string>
     <string name="compose_publish">Publikuj</string>

@@ -95,6 +95,11 @@
     <!-- Compose -->
     <string name="compose_title_new">New post</string>
     <string name="compose_title_reply">Reply</string>
+    <string name="reply_sheet_to">Replying to %1$s</string>
+    <string name="reply_sheet_hint">Write a reply…</string>
+    <string name="reply_sheet_send">Send</string>
+    <string name="reply_sheet_full_editor">Full editor</string>
+    <string name="reply_sheet_sent">Reply sent</string>
     <string name="compose_hint">What\'s happening in your LARP?</string>
     <string name="compose_spoiler_hint">Subject / content warning (optional)</string>
     <string name="compose_publish">Publish</string>

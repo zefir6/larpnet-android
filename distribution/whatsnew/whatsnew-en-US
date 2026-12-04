@@ -1,3 +1,4 @@
-What's new in 0.46.0:
-- A group chat invite opens as an invite: the group's name and who invited you, with Join and Decline
-- Opening an invite from a notification no longer shows an empty chat you can't send in
+What's new in 0.47.0:
+- Replying to a post opens a small panel at the bottom: see who you are answering, type and send
+- "Full editor" moves the draft into the full composer (visibility, pictures, tags, polls)
+- A sent reply shows up in the open thread straight away

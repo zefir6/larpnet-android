@@ -1,5 +1,8 @@
 package pl.larpnet.android.data.repository
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import pl.larpnet.android.data.model.Poll
 import pl.larpnet.android.data.model.Status
 import pl.larpnet.android.data.model.StatusContext
@@ -7,6 +10,12 @@ import pl.larpnet.android.network.FriendicaApi
 import pl.larpnet.android.network.safeApiCall
 
 class StatusRepository(private val apiProvider: () -> FriendicaApi) {
+
+    private val _posted = MutableSharedFlow<Status>(extraBufferCapacity = 8)
+
+    /** Every status this app posted successfully (new posts and replies, from either composer),
+     * so an open thread can pick up a reply without a manual refresh. */
+    val posted: SharedFlow<Status> = _posted.asSharedFlow()
 
     suspend fun get(id: String): Result<Status> = safeApiCall { apiProvider().getStatus(id) }
 
@@ -34,7 +43,7 @@ class StatusRepository(private val apiProvider: () -> FriendicaApi) {
             pollMultiple = pollOptions.ifEmpty { null }?.let { pollMultiple },
             pollExpiresIn = pollOptions.ifEmpty { null }?.let { pollExpiresInSeconds },
         )
-    }
+    }.onSuccess { _posted.tryEmit(it) }
 
     /** Local-only: never federates to/from the poll's origin server. See [Poll]. */
     suspend fun votePoll(pollId: String, choices: List<Int>): Result<Poll> = safeApiCall {
@@ -65,7 +74,7 @@ class StatusRepository(private val apiProvider: () -> FriendicaApi) {
             mediaIds = mediaIds.joinToString(",").ifBlank { null },
         )
         apiProvider().getStatus(ref.idStr)
-    }
+    }.onSuccess { _posted.tryEmit(it) }
 
     suspend fun delete(id: String): Result<Unit> = safeApiCall { apiProvider().deleteStatus(id) }
 
