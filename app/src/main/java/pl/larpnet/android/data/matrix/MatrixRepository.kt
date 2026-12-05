@@ -1068,7 +1068,9 @@ class MatrixRepository(
         }
     }
 
-    suspend fun openTimeline(roomId: String): ChatTimelineHandle {
+    /** [loadHistory]: wait for the first back-pagination before returning (see
+     * [ChatTimelineHandle.start]). */
+    suspend fun openTimeline(roomId: String, loadHistory: Boolean = true): ChatTimelineHandle {
         val activeClient = ensureClient()
         val room = activeClient.getRoom(roomId) ?: error("Room not found: $roomId")
         val timeline = try {
@@ -1087,7 +1089,7 @@ class MatrixRepository(
             ownUserId = runCatching { activeClient.userId() }.getOrNull(),
             onReadReceiptSent = { onRoomCaughtUp?.invoke(roomId) },
         )
-        handle.start()
+        handle.start(loadHistory)
         return handle
     }
 

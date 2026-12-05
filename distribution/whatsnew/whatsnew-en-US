@@ -1,4 +1,6 @@
-What's new in 0.47.0:
-- Replying to a post opens a small panel at the bottom: see who you are answering, type and send
-- "Full editor" moves the draft into the full composer (visibility, pictures, tags, polls)
-- A sent reply shows up in the open thread straight away
+What's new in 0.48.0:
+- Chat: "Reply" puts the cursor in the message box and opens the keyboard right away
+- Chat: mentions - type @ and pick someone from the conversation; they see the message highlighted
+- A conversation opens straight away, no more endless loading spinner
+- The keyboard no longer pushes the conversation off screen
+- The chat list's refresh icon goes away after refreshing

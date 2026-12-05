@@ -21,6 +21,24 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import pl.larpnet.android.data.matrix.ChatReplyPreview
+import pl.larpnet.android.data.matrix.ChatMentions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Surface
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -156,6 +174,19 @@ fun ChatThreadScreen(
         }
     }
 
+    // Keyboard (tracker #22): edge-to-edge (targetSdk 36) plus the default soft-input mode made
+    // Android pan the whole window up by the keyboard's height -- top bar and earlier messages
+    // went off screen. adjustResize on this screen only (other screens rely on the pan); the
+    // Column below pads itself by the keyboard instead.
+    val activity = LocalContext.current as? android.app.Activity
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val previous = window?.attributes?.softInputMode
+        @Suppress("DEPRECATION")
+        window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { if (previous != null) window.setSoftInputMode(previous) }
+    }
+
     // Flattened row list backing the LazyColumn, oldest first. The list itself is drawn
     // bottom-up (reverseLayout, newest = index 0): it opens at the newest message, back-pagination
     // and late-loading images only grow it upwards, and a cluster that gains a message grows up
@@ -273,7 +304,9 @@ fun ChatThreadScreen(
             )
             return@Scaffold
         }
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        // imePadding: the list shrinks above the keyboard and stays on the newest message
+        // (with adjustResize set below) -- tracker #22.
+        Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.isLoading && state.messages.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -336,6 +369,18 @@ fun ChatThreadScreen(
             val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
                 if (uri != null) viewModel.sendImage(context.contentResolver, uri)
             }
+            // Reply (tracker #19): focus the message box and open the keyboard.
+            val inputFocus = remember { FocusRequester() }
+            val keyboard = LocalSoftwareKeyboardController.current
+            LaunchedEffect(state.replyFocusRequest) {
+                if (state.replyFocusRequest > 0) {
+                    runCatching { inputFocus.requestFocus() }
+                    keyboard?.show()
+                }
+            }
+            if (state.mentionSuggestions.isNotEmpty()) {
+                MentionSuggestions(state.mentionSuggestions, onPick = viewModel::acceptMention)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -352,12 +397,12 @@ fun ChatThreadScreen(
                     value = state.draft,
                     onValueChange = viewModel::onDraftChange,
                     placeholder = { Text(stringResource(R.string.message_hint)) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).focusRequester(inputFocus).semantics { testTag = "chat_message_input" },
                 )
                 if (state.isSending) {
                     CircularProgressIndicator(modifier = Modifier.size(24.dp).padding(start = 8.dp))
                 } else {
-                    IconButton(onClick = viewModel::send, enabled = state.draft.isNotBlank()) {
+                    IconButton(onClick = viewModel::send, enabled = state.draft.text.isNotBlank()) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.message_send))
                     }
                 }
@@ -477,7 +522,7 @@ private fun ClusterView(
             cluster.messages.forEachIndexed { index, message ->
                 ChatMessageBubble(
                     message, isLastInCluster = index == cluster.messages.size - 1, repository = repository,
-                    onReply = onReply, onReact = onReact,
+                    onReply = onReply, onReact = onReact, onOpenProfile = onOpenProfile,
                 )
             }
         }
@@ -494,6 +539,7 @@ private fun ChatMessageBubble(
     repository: MatrixRepository,
     onReply: (ChatMessage) -> Unit,
     onReact: (ChatMessage, String) -> Unit,
+    onOpenProfile: (nickname: String) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
@@ -516,13 +562,17 @@ private fun ChatMessageBubble(
                             .background(
                                 if (message.isOwn) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                             )
+                            .then(
+                                // A message that mentions you (or replies to you): accent ring.
+                                if (message.mentionsMe) Modifier.border(2.dp, LarpnetAccent, RoundedCornerShape(16.dp)) else Modifier,
+                            )
                             .then(longPress)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     ) {
                         if (message.image == null) {
                             message.replyTo?.let { ReplyQuote(it, modifier = Modifier.padding(bottom = 4.dp)) }
                         }
-                        Text(text = message.body, style = MaterialTheme.typography.bodyLarge)
+                        Text(text = messageText(message, repository, onOpenProfile), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             }
@@ -683,5 +733,54 @@ private fun UndecryptableNote() {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp),
         )
+    }
+}
+
+/** The body with @mentions in bold accent; a mention of a Larpnet account opens its profile. */
+@Composable
+private fun messageText(message: ChatMessage, repository: MatrixRepository, onOpenProfile: (String) -> Unit): AnnotatedString {
+    if (message.mentionLinks.isEmpty()) return AnnotatedString(message.body)
+    val mentionStyle = SpanStyle(color = LarpnetAccent, fontWeight = FontWeight.SemiBold)
+    return remember(message.body, message.mentionLinks) {
+        buildAnnotatedString {
+            for (segment in ChatMentions.split(message.body, message.mentionLinks)) {
+                val userId = segment.userId
+                if (userId == null) {
+                    append(segment.text)
+                    continue
+                }
+                val nickname = repository.friendicaNickname(userId)
+                if (nickname != null) {
+                    withLink(LinkAnnotation.Clickable("mention:$userId") { onOpenProfile(nickname) }) {
+                        withStyle(mentionStyle) { append(segment.text) }
+                    }
+                } else {
+                    withStyle(mentionStyle) { append(segment.text) }
+                }
+            }
+        }
+    }
+}
+
+/** "@" suggestions above the message box: the room's people matching what was typed. */
+@Composable
+private fun MentionSuggestions(people: List<pl.larpnet.android.data.matrix.MentionCandidate>, onPick: (pl.larpnet.android.data.matrix.MentionCandidate) -> Unit) {
+    Surface(tonalElevation = 3.dp, shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
+            items(people, key = { it.userId }) { person ->
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onPick(person) }
+                        .semantics { testTag = "mention_suggestion" }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                ) {
+                    Text(person.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Text("@" + person.localpart, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                HorizontalDivider()
+            }
+        }
     }
 }

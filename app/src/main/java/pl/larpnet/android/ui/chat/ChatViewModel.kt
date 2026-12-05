@@ -13,6 +13,9 @@ import pl.larpnet.android.data.matrix.MatrixRepository
 data class ChatUiState(
     val rooms: List<ChatRoom> = emptyList(),
     val isLoading: Boolean = false,
+    /** A pull-to-refresh in progress. Material3 only hides the indicator when this goes back
+     * from true to false, so it must become true on every pull (tracker #23). */
+    val isRefreshing: Boolean = false,
     val error: String? = null,
     /** null once resolved (nothing to show) -- see [MatrixRepository.ensureEncryption]. */
     val recoveryPrompt: MatrixRepository.RecoveryPromptKind? = null,
@@ -60,13 +63,19 @@ class ChatViewModel(private val repository: MatrixRepository) : ViewModel() {
         }
     }
 
-    fun refresh() {
-        uiState = uiState.copy(isLoading = uiState.rooms.isEmpty(), error = null)
+    fun refresh() = load(pulled = false)
+
+    /** Pull-to-refresh: also asks the sync loop to catch up, so the list shows what's new. */
+    fun pullToRefresh() = load(pulled = true)
+
+    private fun load(pulled: Boolean) {
+        uiState = uiState.copy(isLoading = uiState.rooms.isEmpty(), isRefreshing = pulled || uiState.isRefreshing, error = null)
         viewModelScope.launch {
             try {
-                uiState = uiState.copy(rooms = repository.rooms(), isLoading = false)
+                if (pulled) runCatching { repository.triggerCatchUpSync() }
+                uiState = uiState.copy(rooms = repository.rooms(), isLoading = false, isRefreshing = false)
             } catch (e: Exception) {
-                uiState = uiState.copy(isLoading = false, error = e.message)
+                uiState = uiState.copy(isLoading = false, isRefreshing = false, error = e.message)
             }
         }
     }
