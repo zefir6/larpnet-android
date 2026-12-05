@@ -34,6 +34,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
@@ -172,6 +174,19 @@ fun ChatThreadScreen(
         }
     }
 
+    // Keyboard (tracker #22): edge-to-edge (targetSdk 36) plus the default soft-input mode made
+    // Android pan the whole window up by the keyboard's height -- top bar and earlier messages
+    // went off screen. adjustResize on this screen only (other screens rely on the pan); the
+    // Column below pads itself by the keyboard instead.
+    val activity = LocalContext.current as? android.app.Activity
+    DisposableEffect(activity) {
+        val window = activity?.window
+        val previous = window?.attributes?.softInputMode
+        @Suppress("DEPRECATION")
+        window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { if (previous != null) window.setSoftInputMode(previous) }
+    }
+
     // Flattened row list backing the LazyColumn, oldest first. The list itself is drawn
     // bottom-up (reverseLayout, newest = index 0): it opens at the newest message, back-pagination
     // and late-loading images only grow it upwards, and a cluster that gains a message grows up
@@ -289,7 +304,9 @@ fun ChatThreadScreen(
             )
             return@Scaffold
         }
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        // imePadding: the list shrinks above the keyboard and stays on the newest message
+        // (with adjustResize set below) -- tracker #22.
+        Column(modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when {
                     state.isLoading && state.messages.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

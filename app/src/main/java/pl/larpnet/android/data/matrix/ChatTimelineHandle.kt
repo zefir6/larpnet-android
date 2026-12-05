@@ -1,6 +1,7 @@
 package pl.larpnet.android.data.matrix
 
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.matrix.rustcomponents.sdk.EmbeddedEventDetails
@@ -60,7 +61,10 @@ class ChatTimelineHandle(
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
     val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
 
-    suspend fun start() {
+    /** Attaches the listener; with [loadHistory] also waits for [loadInitialHistory]. The thread
+     * screen passes false and loads history itself in the background, so a slow page can't keep
+     * the conversation behind a spinner (tracker #21). */
+    suspend fun start(loadHistory: Boolean = true) {
         listenerHandle = timeline.addListener(
             object : TimelineListener {
                 override fun onUpdate(diff: List<TimelineDiff>) {
@@ -68,7 +72,7 @@ class ChatTimelineHandle(
                 }
             },
         )
-        loadInitialHistory()
+        if (loadHistory) loadInitialHistory()
     }
 
     /** [Timeline.addListener] only delivers whatever's already cached locally for this room --
@@ -81,11 +85,19 @@ class ChatTimelineHandle(
      * start of the room's timeline -- not gated on checking [items] afterward, since
      * [TimelineListener.onUpdate] delivers diffs asynchronously (from the SDK's own worker
      * thread, per this class's own doc comment) and could still be racing this call. */
-    private suspend fun loadInitialHistory() {
+    suspend fun loadInitialHistory() {
         repeat(3) {
-            val hitStart = runCatching { timeline.paginateBackwards(30u) }.getOrDefault(true)
+            // A page that takes longer than this is given up on (the timeline keeps whatever
+            // arrived); one stuck request used to hang the whole screen (tracker #21).
+            val hitStart = withTimeoutOrNull(PAGE_TIMEOUT_MILLIS) {
+                runCatching { timeline.paginateBackwards(30u) }.getOrDefault(true)
+            } ?: true
             if (hitStart) return
         }
+    }
+
+    private companion object {
+        const val PAGE_TIMEOUT_MILLIS = 15_000L
     }
 
     /**

@@ -1,4 +1,6 @@
 What's new in 0.48.0:
 - Chat: "Reply" puts the cursor in the message box and opens the keyboard right away
 - Chat: mentions - type @ and pick someone from the conversation; they see the message highlighted
-- Messages that mention you get a coloured frame, and mentions open the person's profile
+- A conversation opens straight away, no more endless loading spinner
+- The keyboard no longer pushes the conversation off screen
+- The chat list's refresh icon goes away after refreshing

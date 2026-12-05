@@ -99,8 +99,8 @@ fun ChatScreen(
         },
     ) { padding ->
         PullToRefreshBox(
-            isRefreshing = state.isLoading && state.rooms.isNotEmpty(),
-            onRefresh = viewModel::refresh,
+            isRefreshing = state.isRefreshing,
+            onRefresh = viewModel::pullToRefresh,
             modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             when {

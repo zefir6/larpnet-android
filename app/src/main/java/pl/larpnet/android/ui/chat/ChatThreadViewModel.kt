@@ -177,22 +177,34 @@ class ChatThreadViewModel(
         }
     }
 
-    /** Loads a joined room's header and live timeline; suspends for the life of the screen. */
+    /**
+     * Loads a joined room's header and live timeline. The timeline shows as soon as the SDK has
+     * any of it; older history is fetched in the background, and the spinner only stays while
+     * there's nothing at all and that fetch hasn't finished (tracker #21: it used to wait for
+     * three back-pagination pages, without a time limit, before showing anything).
+     */
     private suspend fun openRoom(roomId: String) {
-        val info = runCatching { repository.roomInfo(roomId) }.getOrNull()
-        val isGroup = info?.isGroup ?: false
-        val peer = info?.members?.singleOrNull()?.takeIf { !isGroup }
-        mentionCandidates = ChatMentions.candidates(info?.members.orEmpty())
-        uiState = uiState.copy(avatarUrl = info?.avatarUrl ?: peer?.avatarUrl, peerUserId = peer?.userId)
-        val newHandle = repository.openTimeline(roomId)
-        handle = newHandle
-        uiState = uiState.copy(roomId = roomId, isGroup = isGroup, isLoading = false)
-        // Suspends for the lifetime of this screen -- viewModelScope is cancelled in
-        // onCleared(), which is what actually ends this collection.
-        newHandle.messages.collect { snapshot ->
-            uiState = uiState.copy(messages = snapshot)
-            markReadIfVisible()
+        // Header, group flag and @mention candidates: not needed to show messages.
+        viewModelScope.launch {
+            val info = runCatching { repository.roomInfo(roomId) }.getOrNull() ?: return@launch
+            val isGroup = info.isGroup
+            val peer = info.members.singleOrNull()?.takeIf { !isGroup }
+            mentionCandidates = ChatMentions.candidates(info.members)
+            uiState = uiState.copy(isGroup = isGroup, avatarUrl = info.avatarUrl ?: peer?.avatarUrl, peerUserId = peer?.userId)
         }
+        val newHandle = repository.openTimeline(roomId, loadHistory = false)
+        handle = newHandle
+        uiState = uiState.copy(roomId = roomId)
+        // Lives as long as the screen -- viewModelScope is cancelled in onCleared().
+        viewModelScope.launch {
+            newHandle.messages.collect { snapshot ->
+                uiState = uiState.copy(messages = snapshot, isLoading = uiState.isLoading && snapshot.isEmpty())
+                markReadIfVisible()
+            }
+        }
+        runCatching { newHandle.loadInitialHistory() }
+            .onFailure { Log.w("ChatThreadViewModel", "initial history failed", it) }
+        uiState = uiState.copy(isLoading = false)
     }
 
     /** Called by the screen on resume/pause. */
