@@ -76,6 +76,10 @@ data class ChatMessage(
     val replyTo: ChatReplyPreview? = null,
     /** Emoji reactions (`m.reaction`), in the order the SDK reports them. */
     val reactions: List<ChatReaction> = emptyList(),
+    /** @mention links in the message's HTML, shown highlighted (see [ChatMentions]). */
+    val mentionLinks: List<ChatMentionLink> = emptyList(),
+    /** The message mentions you (`m.mentions`, which includes replies to you). */
+    val mentionsMe: Boolean = false,
 )
 
 /** The quoted message above a reply. [body] is a one-line preview; null [senderName] while the

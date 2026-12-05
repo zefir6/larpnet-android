@@ -1,5 +1,9 @@
 package pl.larpnet.android.ui.chat
 
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import pl.larpnet.android.data.matrix.ChatMentions
+import pl.larpnet.android.data.matrix.MentionCandidate
 import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.net.Uri
@@ -44,7 +48,13 @@ data class ChatThreadUiState(
     val avatarUrl: String? = null,
     val peerUserId: String? = null,
     val isLoading: Boolean = false,
-    val draft: String = "",
+    /** The message box, with its caret (for @mention suggestions). */
+    val draft: TextFieldValue = TextFieldValue(),
+    /** People offered for the "@query" before the caret, empty when none is open. */
+    val mentionSuggestions: List<MentionCandidate> = emptyList(),
+    /** Bumped each time Reply is picked: the screen focuses the message box and opens the
+     * keyboard (tracker #19). */
+    val replyFocusRequest: Int = 0,
     val isSending: Boolean = false,
     val error: String? = null,
     /** Set instead of [error] for a failure with a fixed, localized message. */
@@ -71,6 +81,11 @@ class ChatThreadViewModel(
     private val target: ChatThreadTarget,
     private val repository: MatrixRepository,
 ) : ViewModel() {
+    /** The room's people for @mentions, and the ones picked from the suggestions since the
+     * last send (see [ChatMentions.build]). */
+    private var mentionCandidates: List<MentionCandidate> = emptyList()
+    private val pickedMentions = mutableListOf<MentionCandidate>()
+
 
     var uiState by mutableStateOf(ChatThreadUiState())
         private set
@@ -167,6 +182,7 @@ class ChatThreadViewModel(
         val info = runCatching { repository.roomInfo(roomId) }.getOrNull()
         val isGroup = info?.isGroup ?: false
         val peer = info?.members?.singleOrNull()?.takeIf { !isGroup }
+        mentionCandidates = ChatMentions.candidates(info?.members.orEmpty())
         uiState = uiState.copy(avatarUrl = info?.avatarUrl ?: peer?.avatarUrl, peerUserId = peer?.userId)
         val newHandle = repository.openTimeline(roomId)
         handle = newHandle
@@ -224,12 +240,30 @@ class ChatThreadViewModel(
         }
     }
 
-    fun onDraftChange(value: String) {
-        uiState = uiState.copy(draft = value)
+    fun onDraftChange(value: TextFieldValue) {
+        val open = if (value.selection.collapsed) ChatMentions.openQuery(value.text, value.selection.start) else null
+        val suggestions = open?.let { ChatMentions.search(mentionCandidates, it.second) }.orEmpty()
+        uiState = uiState.copy(draft = value, mentionSuggestions = suggestions)
+    }
+
+    /** Puts "@Name " in place of the open "@query" and remembers who was meant. */
+    fun acceptMention(candidate: MentionCandidate) {
+        val draft = uiState.draft
+        val open = ChatMentions.openQuery(draft.text, draft.selection.start) ?: return
+        val insert = "@" + candidate.name + " "
+        val text = draft.text.substring(0, open.first) + insert + draft.text.substring(draft.selection.start)
+        pickedMentions += candidate
+        uiState = uiState.copy(
+            draft = TextFieldValue(text, TextRange(open.first + insert.length)),
+            mentionSuggestions = emptyList(),
+        )
     }
 
     fun setReplyingTo(message: ChatMessage?) {
-        uiState = uiState.copy(replyingTo = message)
+        uiState = uiState.copy(
+            replyingTo = message,
+            replyFocusRequest = if (message != null) uiState.replyFocusRequest + 1 else uiState.replyFocusRequest,
+        )
     }
 
     /** Adds [key] to [message], or removes yours. Only for messages the server already has. */
@@ -247,14 +281,21 @@ class ChatThreadViewModel(
 
     fun send() {
         val activeHandle = handle ?: return
-        val text = uiState.draft.trim()
+        val text = uiState.draft.text.trim()
         if (text.isEmpty() || uiState.isSending) return
         uiState = uiState.copy(isSending = true, error = null, errorRes = null)
         viewModelScope.launch {
             try {
-                val replyEventId = uiState.replyingTo?.eventId
-                if (replyEventId != null) activeHandle.sendReply(text, replyEventId) else activeHandle.send(text)
-                uiState = uiState.copy(draft = "", isSending = false, replyingTo = null)
+                val replying = uiState.replyingTo
+                val replyEventId = replying?.eventId
+                val mentions = ChatMentions.build(text, pickedMentions, mentionCandidates)
+                if (replyEventId != null) {
+                    activeHandle.sendReply(text, replyEventId, mentions, replying.senderId)
+                } else {
+                    activeHandle.send(text, mentions)
+                }
+                pickedMentions.clear()
+                uiState = uiState.copy(draft = TextFieldValue(), mentionSuggestions = emptyList(), isSending = false, replyingTo = null)
             } catch (e: Exception) {
                 uiState = uiState.copy(isSending = false, error = e.message)
             }

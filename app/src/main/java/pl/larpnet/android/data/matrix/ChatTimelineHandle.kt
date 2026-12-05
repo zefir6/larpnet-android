@@ -19,6 +19,10 @@ import org.matrix.rustcomponents.sdk.TimelineDiff
 import org.matrix.rustcomponents.sdk.TimelineItem
 import org.matrix.rustcomponents.sdk.TimelineItemContent
 import org.matrix.rustcomponents.sdk.TimelineListener
+import org.matrix.rustcomponents.sdk.MessageFormat
+import org.matrix.rustcomponents.sdk.Mentions
+import org.matrix.rustcomponents.sdk.RoomMessageEventContentWithoutRelation
+import org.matrix.rustcomponents.sdk.messageEventContentFromHtml
 import org.matrix.rustcomponents.sdk.messageEventContentFromMarkdown
 
 /**
@@ -95,13 +99,26 @@ class ChatTimelineHandle(
         onReadReceiptSent()
     }
 
-    suspend fun send(text: String) {
-        timeline.send(messageEventContentFromMarkdown(text))
+    /** [mentions]: @mentions found by [ChatMentions.build] -- sent as HTML links plus
+     * `m.mentions`, which is always set (intentional mentions), with [alsoMention] (the author of
+     * the message replied to) added, as the web client and Element do. */
+    suspend fun send(text: String, mentions: OutgoingMentions? = null) {
+        timeline.send(content(text, mentions, null))
     }
 
     /** A reply to [eventId] (`m.in_reply_to`); other Matrix clients show it quoted too. */
-    suspend fun sendReply(text: String, eventId: String) {
-        timeline.sendReply(messageEventContentFromMarkdown(text), eventId).close()
+    suspend fun sendReply(text: String, eventId: String, mentions: OutgoingMentions? = null, repliedToSender: String? = null) {
+        timeline.sendReply(content(text, mentions, repliedToSender), eventId).close()
+    }
+
+    private fun content(text: String, mentions: OutgoingMentions?, alsoMention: String?): RoomMessageEventContentWithoutRelation {
+        val base = if (mentions != null) messageEventContentFromHtml(text, mentions.html) else messageEventContentFromMarkdown(text)
+        val ids = (mentions?.userIds.orEmpty() + listOfNotNull(alsoMention?.takeIf { it != ownUserId })).distinct()
+        return try {
+            base.withMentions(Mentions(userIds = ids, room = false))
+        } finally {
+            base.close()
+        }
     }
 
     /** Adds [key] (an emoji) to the message, or takes yours back if you already reacted with it. */
@@ -166,6 +183,8 @@ class ChatTimelineHandle(
             val event = item.asEvent() ?: return null
             val msgLike = (event.content as? TimelineItemContent.MsgLike)?.content ?: return null
             var image: ChatImage? = null
+            var mentionLinks: List<ChatMentionLink> = emptyList()
+            var mentionsMe = false
             val (body, isUndecryptable) = when (val kind = msgLike.kind) {
                 is MsgLikeKind.Message -> when (val type = kind.content.msgType) {
                     is MessageType.Image -> {
@@ -178,6 +197,14 @@ class ChatTimelineHandle(
                     }
                     is MessageType.File -> "📎 ${type.content.filename}" to false
                     is MessageType.Video -> "🎬 ${type.content.filename}" to false
+                    is MessageType.Text -> {
+                        val formatted = type.content.formatted?.takeIf { it.format is MessageFormat.Html }
+                        mentionLinks = ChatMentions.links(formatted?.body)
+                        val mentioned = kind.content.mentions?.userIds
+                        mentionsMe = !event.isOwn && ownUserId != null &&
+                            (mentioned?.contains(ownUserId) ?: mentionLinks.any { it.userId == ownUserId })
+                        kind.content.body to false
+                    }
                     else -> kind.content.body to false
                 }
                 is MsgLikeKind.UnableToDecrypt -> "" to true
@@ -206,6 +233,8 @@ class ChatTimelineHandle(
                 image = image,
                 replyTo = replyTo,
                 reactions = reactions,
+                mentionLinks = mentionLinks,
+                mentionsMe = mentionsMe,
             )
         } finally {
             item.close()
