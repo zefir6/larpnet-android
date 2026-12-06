@@ -2,6 +2,7 @@ package pl.larpnet.android.push
 
 import android.content.Context
 import android.util.Log
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import pl.larpnet.android.R
 import pl.larpnet.android.data.matrix.ChatNotificationContent
@@ -19,6 +20,9 @@ object ChatPush {
     /** Well inside FCM's ~10 s budget for handling a high-priority data message. */
     private const val DECRYPT_TIMEOUT_MS = 7000L
 
+    /** Pause before asking again for an event that came back still encrypted. */
+    private const val ENCRYPTED_RETRY_MS = 1500L
+
     suspend fun show(context: Context, repository: MatrixRepository, roomId: String, eventId: String, fallbackTitle: String? = null) {
         // A chat push's one-shot notificationPreview() decrypt below never touches the
         // continuous sync loop the open/resumed chat screen actually depends on -- fire a fresh
@@ -31,8 +35,26 @@ object ChatPush {
         if (roomId == PushNotifications.visibleChatRoomId) return
 
         val startedAt = System.currentTimeMillis()
+        var stillEncrypted: ChatNotificationContent? = null
         val result = withTimeoutOrNull(DECRYPT_TIMEOUT_MS) {
-            runCatching { repository.notificationPreview(roomId, eventId) }
+            // The event can come back still encrypted when its room key arrives a moment after
+            // the push (a placeholder preview): try again until the key is there or time is up.
+            var attempt = runCatching { repository.notificationPreview(roomId, eventId) }
+            while (attempt.getOrNull()?.placeholder == true) {
+                stillEncrypted = attempt.getOrNull()
+                delay(ENCRYPTED_RETRY_MS)
+                attempt = runCatching { repository.notificationPreview(roomId, eventId) }
+            }
+            attempt
+        }
+        // Timed out while the event was still encrypted: the sender and room are known, so
+        // show those with the placeholder text rather than the bare fallback below.
+        if (result == null) {
+            stillEncrypted?.let {
+                Log.i("ChatPush", "room=$roomId event=$eventId decrypt=still-encrypted ms=${System.currentTimeMillis() - startedAt}")
+                PushNotifications.postChatMessage(context, it.copy(body = context.getString(R.string.chat_notification_fallback)))
+                return
+            }
         }
         val elapsed = System.currentTimeMillis() - startedAt
         if (result != null && result.isSuccess) {

@@ -218,6 +218,8 @@
     <string name="settings_show_chat_timestamps">Show times in the chat list</string>
     <string name="settings_chat_sound">Chat message sound</string>
     <string name="settings_chat_sound_preview_hint">Tap a sound to hear it and pick it.</string>
+    <string name="settings_chat_preview">Show message text in notifications</string>
+    <string name="settings_chat_preview_hint">Off: a notification only says who wrote and where, without the text – on the lock screen too.</string>
     <string name="chat_sound_double_glass">Double glass (default)</string>
     <string name="chat_sound_glass">Glass</string>
     <string name="chat_sound_short">Short chime</string>

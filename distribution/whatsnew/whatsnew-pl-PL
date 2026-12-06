@@ -1,6 +1,3 @@
-Co nowego w 0.48.0:
-- Czat: „Odpowiedz” od razu ustawia kursor w polu wiadomości i otwiera klawiaturę
-- Czat: wzmianki – wpisz @ i wybierz osobę z rozmowy; wspomniana osoba widzi wyróżnioną wiadomość
-- Rozmowa otwiera się od razu, bez wiszącego kółka ładowania
-- Klawiatura nie wypycha już rozmowy poza ekran
-- Ikonka odświeżania listy czatów znika po odświeżeniu
+Co nowego w 0.49.0:
+- Ustawienia → Czat: nowy przełącznik „Pokazuj treść wiadomości w powiadomieniach”. Po wyłączeniu powiadomienie mówi tylko, kto napisał i gdzie – także na ekranie blokady
+- Gdy wiadomości nie da się jeszcze odszyfrować, powiadomienie pokazuje nadawcę i „Nowa wiadomość” zamiast samej kłódki 🔒

@@ -99,6 +99,7 @@ import pl.larpnet.android.data.repository.ProfileRepository
 import pl.larpnet.android.data.repository.PushRepository
 import pl.larpnet.android.data.repository.UpdateChecker
 import pl.larpnet.android.di.rememberAppContainer
+import pl.larpnet.android.push.ChatPreview
 import pl.larpnet.android.push.ChatSound
 import pl.larpnet.android.push.ChatSounds
 import pl.larpnet.android.push.PushControl
@@ -174,6 +175,7 @@ fun SettingsScreen(
     var showChatNameDialog by remember { mutableStateOf(false) }
     var chatSound by remember { mutableStateOf(ChatSounds.current(context)) }
     var showChatSoundDialog by remember { mutableStateOf(false) }
+    var chatPreviewText by remember { mutableStateOf(ChatPreview.showText(context)) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showServerDialog by remember { mutableStateOf(false) }
     var serverAddress by remember { mutableStateOf(appContainer.tokenStore.instanceBaseUrl ?: BuildConfig.DEFAULT_INSTANCE) }
@@ -501,6 +503,20 @@ fun SettingsScreen(
                     label = stringResource(chatSound.labelRes),
                     hint = stringResource(R.string.settings_chat_sound),
                     onClick = { showChatSoundDialog = true },
+                )
+                SettingsSwitchRow(
+                    label = stringResource(R.string.settings_chat_preview),
+                    checked = chatPreviewText,
+                    onCheckedChange = {
+                        chatPreviewText = it
+                        PushNotifications.setChatPreview(context, it)
+                    },
+                )
+                Text(
+                    stringResource(R.string.settings_chat_preview_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp),
                 )
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

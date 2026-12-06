@@ -207,6 +207,19 @@ object PushNotifications {
         return channel.id
     }
 
+    /** Switches "Show message text in notifications" (Settings -> Chat, see [ChatPreview]). The
+     * chat notifications already showing are redrawn, silently. */
+    fun setChatPreview(context: Context, showText: Boolean) {
+        synchronized(chatLock) {
+            ChatPreview.setShowText(context, showText)
+            if (!canPostNotifications(context)) return
+            for (roomId in chatStore(context).all().keys) {
+                notifyChatRoom(context, roomId, silent = true)
+            }
+            updateChatSummary(context)
+        }
+    }
+
     /** Removes [roomId]'s chat notification -- called when the room is opened, read (read
      * receipt sent from this device) or muted. */
     fun cancelChat(context: Context, roomId: String) {
@@ -247,22 +260,26 @@ object PushNotifications {
     private fun notifyChatRoom(context: Context, roomId: String, silent: Boolean) {
         val entry = chatStore(context).get(roomId) ?: return
         val last = entry.lines.lastOrNull() ?: return
+        val showText = ChatPreview.showText(context)
+        val hidden = context.getString(R.string.chat_notification_fallback)
         val me = Person.Builder().setName(context.getString(R.string.app_name)).build()
         val style = NotificationCompat.MessagingStyle(me)
             .setConversationTitle(entry.roomName)
             .setGroupConversation(entry.roomName != null)
         for (line in entry.lines) {
             style.addMessage(
-                line.body,
+                if (showText) line.body else hidden,
                 line.timestampMillis,
                 Person.Builder().setName(line.senderName).setKey(line.senderName).build(),
             )
         }
+        val title = entry.roomName ?: last.senderName
         val notification = NotificationCompat.Builder(context, chatChannelId(context))
             .setSmallIcon(R.mipmap.ic_launcher)
             .setStyle(style)
-            .setContentTitle(entry.roomName ?: last.senderName)
-            .setContentText(last.body)
+            .setContentTitle(title)
+            .setContentText(if (showText) last.body else hidden)
+            .applyChatVisibility(context, showText, title, hidden)
             .setWhen(last.timestampMillis)
             .setNumber(entry.count)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
@@ -289,10 +306,12 @@ object PushNotifications {
             return
         }
         if (!canPostNotifications(context)) return
+        val showText = ChatPreview.showText(context)
+        val hidden = context.getString(R.string.chat_notification_fallback)
         val inbox = NotificationCompat.InboxStyle()
         for (room in rooms) {
             val last = room.lines.last()
-            inbox.addLine("${room.roomName ?: last.senderName}: ${last.body}")
+            inbox.addLine("${room.roomName ?: last.senderName}: ${if (showText) last.body else hidden}")
         }
         val openIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -301,7 +320,8 @@ object PushNotifications {
             .setSmallIcon(R.mipmap.ic_launcher)
             .setStyle(inbox)
             .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(rooms.first().lines.last().body)
+            .setContentText(if (showText) rooms.first().lines.last().body else hidden)
+            .applyChatVisibility(context, showText, context.getString(R.string.app_name), hidden)
             .setNumber(rooms.sumOf { it.count })
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setGroup(CHAT_GROUP)
@@ -315,6 +335,31 @@ object PushNotifications {
             .build()
         manager.notify(CHAT_SUMMARY_TAG, CHAT_SUMMARY_ID, summary)
     }
+
+    /**
+     * Lock-screen visibility of a chat notification ([ChatPreview]). Text shown: public, so the
+     * lock screen shows it too, whatever the system's "sensitive content" switch says. Text
+     * hidden: private, with a public version that says who wrote ([title]) but not what.
+     */
+    private fun NotificationCompat.Builder.applyChatVisibility(
+        context: Context,
+        showText: Boolean,
+        title: String,
+        hidden: String,
+    ): NotificationCompat.Builder =
+        if (showText) {
+            setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        } else {
+            setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(
+                    NotificationCompat.Builder(context, chatChannelId(context))
+                        .setSmallIcon(R.mipmap.ic_launcher)
+                        .setContentTitle(title)
+                        .setContentText(hidden)
+                        .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                        .build(),
+                )
+        }
 
     private fun isChatShowing(context: Context, roomId: String): Boolean =
         context.getSystemService(NotificationManager::class.java)

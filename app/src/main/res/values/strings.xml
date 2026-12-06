@@ -223,6 +223,8 @@
     <string name="settings_show_chat_timestamps">Pokazuj godziny w liście czatów</string>
     <string name="settings_chat_sound">Dźwięk wiadomości czatu</string>
     <string name="settings_chat_sound_preview_hint">Dotknij, aby odsłuchać i wybrać.</string>
+    <string name="settings_chat_preview">Pokazuj treść wiadomości w powiadomieniach</string>
+    <string name="settings_chat_preview_hint">Wyłączone: powiadomienie pokazuje tylko, kto napisał i gdzie, bez treści – także na ekranie blokady.</string>
     <string name="chat_sound_double_glass">Podwójne szkło (domyślny)</string>
     <string name="chat_sound_glass">Szkło</string>
     <string name="chat_sound_short">Krótki sygnał</string>

@@ -1,6 +1,3 @@
-What's new in 0.48.0:
-- Chat: "Reply" puts the cursor in the message box and opens the keyboard right away
-- Chat: mentions - type @ and pick someone from the conversation; they see the message highlighted
-- A conversation opens straight away, no more endless loading spinner
-- The keyboard no longer pushes the conversation off screen
-- The chat list's refresh icon goes away after refreshing
+What's new in 0.49.0:
+- Settings → Chat: new "Show message text in notifications" switch. When off, a notification only says who wrote and where, on the lock screen too
+- When a message can't be decrypted yet, a notification shows the sender and "New message" instead of a bare lock 🔒
