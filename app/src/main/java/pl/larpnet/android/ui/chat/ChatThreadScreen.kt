@@ -381,15 +381,19 @@ fun ChatThreadScreen(
             if (state.mentionSuggestions.isNotEmpty()) {
                 MentionSuggestions(state.mentionSuggestions, onPick = viewModel::acceptMention)
             }
+            // Bottom-aligned so the photo and send buttons stay next to the last line while the
+            // message box grows (up to 6 lines, then it scrolls).
             Row(
-                modifier = Modifier.fillMaxWidth().padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.Bottom,
             ) {
                 IconButton(
                     onClick = {
                         photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                     enabled = !state.isSending && state.roomId != null,
+                    // 48dp button next to the 56dp one-line field: 4dp lifts it to its middle.
+                    modifier = Modifier.padding(bottom = 4.dp),
                 ) {
                     Icon(Icons.Filled.AddPhotoAlternate, contentDescription = stringResource(R.string.chat_send_image))
                 }
@@ -397,12 +401,16 @@ fun ChatThreadScreen(
                     value = state.draft,
                     onValueChange = viewModel::onDraftChange,
                     placeholder = { Text(stringResource(R.string.message_hint)) },
+                    shape = RoundedCornerShape(28.dp),
+                    maxLines = 6,
                     modifier = Modifier.weight(1f).focusRequester(inputFocus).semantics { testTag = "chat_message_input" },
                 )
                 if (state.isSending) {
-                    CircularProgressIndicator(modifier = Modifier.size(24.dp).padding(start = 8.dp))
+                    Box(modifier = Modifier.padding(bottom = 4.dp).size(48.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    }
                 } else {
-                    IconButton(onClick = viewModel::send, enabled = state.draft.text.isNotBlank()) {
+                    IconButton(onClick = viewModel::send, enabled = state.draft.text.isNotBlank(), modifier = Modifier.padding(bottom = 4.dp)) {
                         Icon(Icons.AutoMirrored.Filled.Send, contentDescription = stringResource(R.string.message_send))
                     }
                 }

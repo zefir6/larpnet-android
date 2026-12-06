@@ -1,3 +1,2 @@
-What's new in 0.49.0:
-- Settings → Chat: new "Show message text in notifications" switch. When off, a notification only says who wrote and where, on the lock screen too
-- When a message can't be decrypted yet, a notification shows the sender and "New message" instead of a bare lock 🔒
+What's new in 0.50.0:
+- Chat: the message box is rounded and grows up to six lines, with the photo and send buttons staying next to the last line
