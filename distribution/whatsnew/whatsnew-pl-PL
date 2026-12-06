@@ -1,3 +1,2 @@
-Co nowego w 0.49.0:
-- Ustawienia → Czat: nowy przełącznik „Pokazuj treść wiadomości w powiadomieniach”. Po wyłączeniu powiadomienie mówi tylko, kto napisał i gdzie – także na ekranie blokady
-- Gdy wiadomości nie da się jeszcze odszyfrować, powiadomienie pokazuje nadawcę i „Nowa wiadomość” zamiast samej kłódki 🔒
+Co nowego w 0.50.0:
+- Czat: pole wiadomości jest zaokrąglone i rośnie do sześciu linii, a przyciski zdjęcia i wysyłania zostają przy ostatniej linii
