@@ -1186,6 +1186,18 @@ class MatrixRepository(
         val senderName = item.senderInfo.displayName?.takeIf { it.isNotBlank() } ?: return null
         val roomName = item.roomInfo.displayName?.takeIf { it.isNotBlank() && !item.roomInfo.isDm }
 
+        // Still encrypted: the room key hadn't arrived when the notification client fetched the
+        // event. Shown as a generic placeholder (ChatPush retries, and a later push for the same
+        // event swaps in the text) instead of a bare lock.
+        val stillEncrypted = (item.event as? NotificationEvent.Timeline)?.event?.content()
+            ?.let { (it as? TimelineEventContent.MessageLike)?.content is MessageLikeEventContent.RoomEncrypted } == true
+        if (stillEncrypted) {
+            return ChatNotificationContent(
+                roomId = roomId, eventId = eventId, senderName = senderName, roomName = roomName,
+                body = "Nowa wiadomość", placeholder = true,
+            )
+        }
+
         val body = when (val event = item.event) {
             is NotificationEvent.Invite -> "Zaproszenie do rozmowy"
             is NotificationEvent.Timeline -> bodyFor(event.event.content())
