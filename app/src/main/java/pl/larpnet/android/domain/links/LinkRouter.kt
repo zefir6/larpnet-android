@@ -125,6 +125,27 @@ object LinkRouter {
         return LinkTarget.External(link)
     }
 
+    /**
+     * A page of our own instance ([instanceHost]) opened in the browser gets
+     * `larpnet_app=android`: the website then knows the app is on this phone, and doesn't
+     * cover the page with its "Open in the app" prompt (the app sent the person there).
+     * Other sites' links are left alone.
+     */
+    fun markOpenedByApp(url: String, instanceHost: String?): String {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return url
+        val scheme = uri.scheme?.lowercase()
+        if (instanceHost == null || (scheme != "https" && scheme != "http") ||
+            !uri.host.equals(instanceHost, ignoreCase = true) || uri.rawQuery?.contains("$MARKER=") == true
+        ) {
+            return url
+        }
+        val fragment = url.substringAfter('#', "").let { if (it.isEmpty()) "" else "#$it" }
+        val base = url.substringBefore('#')
+        return base + (if (uri.rawQuery.isNullOrEmpty()) "?" else "&") + "$MARKER=android" + fragment
+    }
+
+    private const val MARKER = "larpnet_app"
+
     /** True when [query] is a `user@host` handle rather than a URL. */
     fun isHandle(query: String): Boolean = handle.matches(query)
 
