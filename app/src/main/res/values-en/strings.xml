@@ -164,6 +164,7 @@
     <string name="profile_follow">Follow</string>
     <string name="profile_unfollow">Unfollow</string>
     <string name="profile_follow_requested">Requested</string>
+    <string name="profile_follow_requested_hint">This person approves new followers. Their posts appear in your feed once they accept.</string>
     <string name="profile_followers">Followers</string>
     <string name="profile_following">Following</string>
     <string name="profile_posts">Posts</string>

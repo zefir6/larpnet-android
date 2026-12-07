@@ -41,7 +41,10 @@ class NavigationLayoutStore(private val tokenStore: TokenStore) {
          * story. */
         const val MAXIMUM_BOTTOM_BAR_COUNT = 4
 
-        val DEFAULT_BOTTOM_BAR = listOf(AppDestination.LOCAL, AppDestination.HOME, AppDestination.CHAT, AppDestination.DIRECTORY)
+        val DEFAULT_BOTTOM_BAR = listOf(AppDestination.HOME, AppDestination.CHAT, AppDestination.LOCAL, AppDestination.DIRECTORY)
+
+        /** The order before Larpnet moved to the middle; a saved copy of it becomes the new default. */
+        private val OLD_DEFAULT_BOTTOM_BAR = listOf(AppDestination.LOCAL, AppDestination.HOME, AppDestination.CHAT, AppDestination.DIRECTORY)
         val DEFAULT_TOP_BAR = listOf(AppDestination.PROFILE, AppDestination.SETTINGS)
         val DEFAULT_MORE = listOf(AppDestination.ALBUMS, AppDestination.MEDIA)
     }
@@ -106,6 +109,7 @@ class NavigationLayoutStore(private val tokenStore: TokenStore) {
         val top = tokenStore.navTopBar?.let(::parse)
         val more = tokenStore.navMore?.let(::parse)
         if (bar != null && top != null && more != null && isValidPartition(bar, top, more)) {
+            if (bar == OLD_DEFAULT_BOTTOM_BAR) return Triple(DEFAULT_BOTTOM_BAR, top, more)
             return Triple(bar, top, more)
         }
         return Triple(DEFAULT_BOTTOM_BAR, DEFAULT_TOP_BAR, DEFAULT_MORE)

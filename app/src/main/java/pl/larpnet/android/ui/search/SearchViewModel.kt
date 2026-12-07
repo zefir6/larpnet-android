@@ -71,6 +71,16 @@ class SearchViewModel(
                 }
             }.awaitAll().filterNotNull()
             uiState = uiState.copy(suggestions = resolved)
+            // Then the people you follow or who follow you (tester feedback 2026-12): the ones
+            // you're most likely to write to, ahead of a search over everyone.
+            val me = profileRepository.me().getOrNull() ?: return@launch
+            val following = async { profileRepository.following(me.id).getOrNull()?.items.orEmpty() }
+            val followers = async { profileRepository.followersOf(me.id).getOrNull()?.items.orEmpty() }
+            val seen = resolved.map { it.id }.toMutableSet()
+            val connected = (following.await() + followers.await())
+                .filter { !it.acct.contains('@') && it.id != me.id && seen.add(it.id) }
+                .sortedBy { it.displayName.ifBlank { it.username }.lowercase() }
+            uiState = uiState.copy(suggestions = resolved + connected)
         }
     }
 
