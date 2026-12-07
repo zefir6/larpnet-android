@@ -24,10 +24,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!--
-              Larpnet post and profile links open in the app (App Links, verified against
-              https://<host>/.well-known/assetlinks.json). Only these path prefixes: never
-              /oauth/, or the login flow's own Custom Tab would land back in the app.
-              Routed by domain/links/LinkRouter.kt.
+              Larpnet content links open in the app (App Links, verified against
+              https://<host>/.well-known/assetlinks.json): the front page, streams, channels,
+              notifications, chat, posts and profiles: the server's LarpnetAppLinks::PATHS,
+              which also decides where the website shows its "Open in the app" prompt. Keep the
+              two in step. Never /oauth/, login, registration, password reset or settings: the
+              app sends people to those pages, and the login flow's own Custom Tab would land
+              back in the app. Hashtag pages (/search?tag=) can't be told from other searches
+              here, so they stay out. Routed by domain/links/LinkRouter.kt.
             -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
@@ -36,6 +40,13 @@
                 <data android:scheme="https" />
                 <data android:host="larpnet.pl" />
                 <data android:host="test.larpnet.pl" />
+                <data android:path="/" />
+                <data android:path="/network" />
+                <data android:path="/community" />
+                <data android:pathPrefix="/community/" />
+                <data android:pathPrefix="/channel/" />
+                <data android:path="/notifications" />
+                <data android:path="/larpnet_matrix" />
                 <data android:pathPrefix="/display/" />
                 <data android:pathPrefix="/profile/" />
                 <data android:pathPrefix="/item/" />

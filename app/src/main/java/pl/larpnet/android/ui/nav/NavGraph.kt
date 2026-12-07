@@ -386,7 +386,10 @@ fun LarpnetNavGraph(
 
     // Links: tapped in a post (LocalUriHandler below) or the app was opened with one. Fediverse
     // posts and profiles open natively, resolved through our server; the rest go to the browser.
-    fun openInBrowser(url: String) {
+    fun openInBrowser(link: String) {
+        val instanceHost = appContainer.tokenStore.instanceBaseUrl
+            ?.let { runCatching { java.net.URI(InstanceUrl.normalize(it)).host }.getOrNull() }
+        val url = LinkRouter.markOpenedByApp(link, instanceHost)
         try {
             CustomTabsIntent.Builder().build().launchUrl(context, url.toUri())
         } catch (_: ActivityNotFoundException) {

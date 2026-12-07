@@ -1,2 +1,3 @@
-Co nowego w 0.50.0:
-- Czat: pole wiadomości jest zaokrąglone i rośnie do sześciu linii, a przyciski zdjęcia i wysyłania zostają przy ostatniej linii
+Co nowego w 0.51.0:
+- Linki do Larpnetu (strona główna, strumienie, powiadomienia, czat, wpisy, profile) otwierają się w aplikacji, także te z komunikatorów i maili
+- Strona Larpnetu w przeglądarce na telefonie z aplikacją proponuje otwarcie w aplikacji

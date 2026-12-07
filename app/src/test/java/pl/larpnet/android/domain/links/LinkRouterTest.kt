@@ -7,6 +7,17 @@ import org.junit.Test
 class LinkRouterTest {
     private fun route(url: String) = LinkRouter.classify(url, "larpnet.pl")
 
+    @Test fun marksOwnPagesOpenedInTheBrowser() {
+        fun mark(url: String) = LinkRouter.markOpenedByApp(url, "larpnet.pl")
+        assertEquals("https://larpnet.pl/calendar?larpnet_app=android", mark("https://larpnet.pl/calendar"))
+        assertEquals("https://larpnet.pl/search?q=x&larpnet_app=android", mark("https://larpnet.pl/search?q=x"))
+        assertEquals("https://larpnet.pl/settings?larpnet_app=android#profile", mark("https://larpnet.pl/settings#profile"))
+        assertEquals("https://larpnet.pl/x?larpnet_app=android", mark("https://larpnet.pl/x?larpnet_app=android"))
+        assertEquals("https://example.com/page", mark("https://example.com/page"))
+        assertEquals("https://larpnet.pl/x", LinkRouter.markOpenedByApp("https://larpnet.pl/x", null))
+        assertEquals("mailto:a@larpnet.pl", mark("mailto:a@larpnet.pl"))
+    }
+
     @Test fun ownPostsAndProfiles() {
         assertEquals(LinkTarget.Resolve("https://larpnet.pl/display/abc-123"), route("https://larpnet.pl/display/abc-123"))
         assertEquals(LinkTarget.LocalProfile("zefir"), route("https://larpnet.pl/profile/zefir"))

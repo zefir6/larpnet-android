@@ -1141,6 +1141,7 @@ private class SettingsViewModel(
     }
 
     fun webProfileSettingsUrl(): String? = tokenStore.instanceBaseUrl?.trimEnd('/')?.plus("/settings/profile")
+        ?.let { url -> pl.larpnet.android.domain.links.LinkRouter.markOpenedByApp(url, runCatching { java.net.URI(url).host }.getOrNull()) }
 
     fun onLockedChange(value: Boolean) = persist(uiState.copy(locked = value))
 
