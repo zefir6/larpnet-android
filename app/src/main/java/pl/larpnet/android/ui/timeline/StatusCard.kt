@@ -386,8 +386,11 @@ private fun ActionButton(
         if (count > 0) {
             Text(
                 text = count.toString(),
-                style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.width(24.dp),
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier
+                    .clickable(onClick = onClick)
+                    .padding(vertical = 14.dp)
+                    .width(24.dp),
             )
         }
     }

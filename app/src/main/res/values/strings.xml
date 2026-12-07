@@ -166,6 +166,7 @@
     <string name="profile_follow">Obserwuj</string>
     <string name="profile_unfollow">Przestań obserwować</string>
     <string name="profile_follow_requested">Oczekujesz na potwierdzenie</string>
+    <string name="profile_follow_requested_hint">Ta osoba zatwierdza nowych obserwujących. Jej wpisy pojawią się u Ciebie, gdy przyjmie prośbę.</string>
     <string name="profile_followers">Obserwujący</string>
     <string name="profile_following">Obserwowani</string>
     <string name="profile_posts">Wpisy</string>

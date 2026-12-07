@@ -287,6 +287,14 @@ private fun ProfileHeader(
                     Text(stringResource(R.string.profile_chat))
                 }
             }
+            if (isRequested && !isFollowing) {
+                Text(
+                    stringResource(R.string.profile_follow_requested_hint),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 6.dp),
+                )
+            }
         }
     }
 }
