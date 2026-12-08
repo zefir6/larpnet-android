@@ -1,5 +1,3 @@
-What's new in 0.52.0:
-- Bottom bar: Home, Chat, Larpnet (in the middle), People, More
-- The numbers next to likes and comments can be tapped too
-- New chat: after recent chats, the people you follow
-- A follow request explains it waits for approval
+What's new in 0.53.0:
+- Bottom bar: Larpnet, Chat, Home, People, More
+- Your own order, if you set one in Settings, stays

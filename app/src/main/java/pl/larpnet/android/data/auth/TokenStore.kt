@@ -156,6 +156,11 @@ class TokenStore(context: Context) {
         get() = prefs.getString(KEY_NAV_MORE, null)
         set(value) = prefs.edit().putString(KEY_NAV_MORE, value).apply()
 
+    /** Which default bottom bar order was last applied -- see NavigationLayoutStore. */
+    var navDefaultOrder: String?
+        get() = prefs.getString(KEY_NAV_DEFAULT_ORDER, null)
+        set(value) = prefs.edit().putString(KEY_NAV_DEFAULT_ORDER, value).apply()
+
     /** Comma-separated last-3 hashtags (no leading '#') the user has published with, most-recent-first
      * -- see [pl.larpnet.android.ui.compose.RecentTagsStore]. Null until first use. */
     var recentTags: String?
@@ -222,6 +227,7 @@ class TokenStore(context: Context) {
         private const val KEY_NAV_BOTTOM_BAR = "nav_bottom_bar_v2"
         private const val KEY_NAV_TOP_BAR = "nav_top_bar_v2"
         private const val KEY_NAV_MORE = "nav_more_v2"
+        private const val KEY_NAV_DEFAULT_ORDER = "nav_default_order"
         private const val KEY_RECENT_TAGS = "recent_tags"
         private const val KEY_HIDDEN_POST_IDS = "hidden_post_ids"
         private const val KEY_BLOCKED_POST_IDS = "blocked_post_ids"
