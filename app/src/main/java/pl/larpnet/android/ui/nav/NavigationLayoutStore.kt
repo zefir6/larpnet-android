@@ -41,10 +41,19 @@ class NavigationLayoutStore(private val tokenStore: TokenStore) {
          * story. */
         const val MAXIMUM_BOTTOM_BAR_COUNT = 4
 
-        val DEFAULT_BOTTOM_BAR = listOf(AppDestination.HOME, AppDestination.CHAT, AppDestination.LOCAL, AppDestination.DIRECTORY)
+        val DEFAULT_BOTTOM_BAR = listOf(AppDestination.LOCAL, AppDestination.CHAT, AppDestination.HOME, AppDestination.DIRECTORY)
 
-        /** The order before Larpnet moved to the middle; a saved copy of it becomes the new default. */
-        private val OLD_DEFAULT_BOTTOM_BAR = listOf(AppDestination.LOCAL, AppDestination.HOME, AppDestination.CHAT, AppDestination.DIRECTORY)
+        /** Default orders of earlier versions (until 0.51, and 0.52 with Larpnet in the middle);
+         * a saved copy of one becomes the current default, once. */
+        private val FORMER_DEFAULT_BOTTOM_BARS = listOf(
+            listOf(AppDestination.LOCAL, AppDestination.HOME, AppDestination.CHAT, AppDestination.DIRECTORY),
+            listOf(AppDestination.HOME, AppDestination.CHAT, AppDestination.LOCAL, AppDestination.DIRECTORY),
+        )
+
+        /** Stored once this default order has been applied, so that somebody who then picks a
+         * former default on purpose keeps it. */
+        private const val DEFAULT_ORDER = "0.53"
+
         val DEFAULT_TOP_BAR = listOf(AppDestination.PROFILE, AppDestination.SETTINGS)
         val DEFAULT_MORE = listOf(AppDestination.ALBUMS, AppDestination.MEDIA)
     }
@@ -105,11 +114,16 @@ class NavigationLayoutStore(private val tokenStore: TokenStore) {
     }
 
     private fun readPersisted(): Triple<List<AppDestination>, List<AppDestination>, List<AppDestination>> {
+        val isDefaultOrderApplied = tokenStore.navDefaultOrder == DEFAULT_ORDER
+        tokenStore.navDefaultOrder = DEFAULT_ORDER
         val bar = tokenStore.navBottomBar?.let(::parse)
         val top = tokenStore.navTopBar?.let(::parse)
         val more = tokenStore.navMore?.let(::parse)
         if (bar != null && top != null && more != null && isValidPartition(bar, top, more)) {
-            if (bar == OLD_DEFAULT_BOTTOM_BAR) return Triple(DEFAULT_BOTTOM_BAR, top, more)
+            if (!isDefaultOrderApplied && bar in FORMER_DEFAULT_BOTTOM_BARS) {
+                tokenStore.navBottomBar = DEFAULT_BOTTOM_BAR.joinToString(",") { it.name }
+                return Triple(DEFAULT_BOTTOM_BAR, top, more)
+            }
             return Triple(bar, top, more)
         }
         return Triple(DEFAULT_BOTTOM_BAR, DEFAULT_TOP_BAR, DEFAULT_MORE)
