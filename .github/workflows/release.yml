@@ -1,8 +1,14 @@
 name: Release
 
+# dev -> Play closed testing, then by itself -> test -> Play open testing. Production is
+# production.yml, on main. The app is built only here: later tracks get this very build, because
+# Play gives testers the highest versionCode of all tracks they can see, so a rebuild for
+# production would replace the newer app they are testing. See "Branches and releases" in CLAUDE.md.
 on:
   push:
-    branches: [main]
+    branches: [dev]
+    # Nothing to ship; goes along with the next app change.
+    paths-ignore: ['.github/**', 'scripts/**', '**.md']
   workflow_dispatch: {}
 
 permissions:
@@ -14,6 +20,7 @@ concurrency:
 
 jobs:
   github-release:
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -72,12 +79,15 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          # The promotions find the build to move by this tag (scripts/play_promote.py).
           tag_name: v${{ steps.version.outputs.name }}-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
           name: Larpnet ${{ steps.version.outputs.name }} (build ${{ github.run_number }})
           files: dist/*.apk
           generate_release_notes: true
 
   play-store-release:
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -156,7 +166,7 @@ jobs:
           tracks: internal,larpnet-test
           # completed: rolls out to both tracks right away; Google reviews the closed-track
           # release on its own, no "Send for review" click in Play Console (user's choice,
-          # 2026-12-02). So a merge to main reaches testers -- the release notes below must be
+          # 2026-12-02). So a merge to dev reaches testers -- the release notes below must be
           # right in BOTH languages before merging.
           status: completed
           # One plain-text file per locale (`whatsnew-<locale>`, e.g. `whatsnew-en-US`), no
@@ -164,3 +174,44 @@ jobs:
           # bumps versionName. scripts/check-whatsnew.sh (step above, and on every PR) fails unless
           # their first line names the current versionName.
           whatsNewDirectory: distribution/whatsnew
+
+  open-testing:
+    needs: [github-release, play-store-release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Move the build to open testing
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          pip install -q google-auth==2.* requests==2.*
+          python3 scripts/play_promote.py beta
+
+      - name: Merge into test
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/merges" -f base=test -f head="$GITHUB_SHA" \
+            -f commit_message="Release $(git describe --tags --exact-match --match 'v*') to open testing (dev -> test)"
+
+      - name: Open or refresh the production PR
+        run: |
+          version=$(sed -n 's/^ *versionName = "\(.*\)"/\1/p' app/build.gradle.kts)
+          title="Release $version to Google Play (test -> main)"
+          body=$(printf '%s\n\n%s\n' \
+            "Opened by release.yml. Merging this releases the build now in open testing to everyone, after Google's review (production.yml)." \
+            "**What's new (pl-PL)**"$'\n```\n'"$(cat distribution/whatsnew/whatsnew-pl-PL)"$'\n```')
+          pr=$(gh pr list --base main --head test --state open --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "$title" --body "$body"
+          else
+            # Needs Settings > Actions > General > "Allow GitHub Actions to create pull requests".
+            gh pr create --base main --head test --title "$title" --body "$body" ||
+              echo "::warning::Open the production PR by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...test"
+          fi
