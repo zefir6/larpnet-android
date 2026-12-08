@@ -64,15 +64,32 @@ blocking, HTML-parser block/inline handling, OAuth back-stack/cancellation fixes
 Do this proactively as part of the same PR/commit that makes the change, without waiting to be
 asked.
 
-Every merge to `main` rolls out to Play's internal and closed (`larpnet-test`) tracks straight away
-(`status: completed` in `release.yml`; Google reviews the closed-track release itself, nobody
-clicks "Send for review"), so testers get it as soon as review passes. Its "Co nowego" / "What's new" text comes from
-`distribution/whatsnew/whatsnew-pl-PL` and `whatsnew-en-US`. In the same PR that bumps
-`versionName`, rewrite both: first line `Co nowego w <versionName>:` / `What's new in
-<versionName>:`, then the user-visible changes since the last Play release, at most 500
-characters each. `scripts/check-whatsnew.sh` fails the PR check and the release otherwise.
-Both files must be properly updated every time, Polish and English, describing the same changes:
-the script only checks the first line and the length, and the text goes to testers unreviewed.
+## Branches and releases
+
+Three tracks, as in larpnet-ios:
+
+| Branch | Workflow | Build goes to |
+|---|---|---|
+| `dev` | `release.yml` | Play internal + closed testing (`larpnet-test`), and a GitHub release (test users' self-updating APK) |
+| `test` | `release.yml`, by itself after dev | Play open testing (`beta`) |
+| `main` | `production.yml` | Play production, for everyone |
+
+- Feature PRs target **`dev`**. Bump the version and the release notes in the PR.
+- A dev build that uploads fine moves to open testing, is merged into `test`, and opens or
+  refreshes a `test -> main` PR. **Merging to main needs the user's OK**: it releases to everyone
+  as soon as Google's review passes, with no further click.
+- Only dev builds the app. `scripts/play_promote.py` moves that same build on, found by its tag
+  `v<versionName>-<versionCode>`. Don't rebuild for production: Play gives testers the highest
+  versionCode of all tracks they can see, so they would lose the newer app they are testing. For
+  the same reason never commit app changes straight to `test` or `main`; the script refuses them.
+- Changes to only CI, scripts or docs release nothing and go along with the next app change.
+  Changes under `.github/workflows` must first be merged into `test` by hand: the workflow's own
+  token may not push those.
+- **Release notes:** `distribution/whatsnew/whatsnew-pl-PL` and `whatsnew-en-US`, used on every
+  track. In the PR that bumps `versionName`, rewrite both: first line `Co nowego w <versionName>:`
+  / `What's new in <versionName>:`, then the user-visible changes, at most 500 characters each.
+  `scripts/check-whatsnew.sh` checks only the first line and the length, and nobody reviews the
+  text before it goes out, so both must properly describe the same changes.
 
 ## Testing changes
 
