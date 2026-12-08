@@ -76,6 +76,7 @@ import org.matrix.rustcomponents.sdk.SyncListenerV2
 import org.matrix.rustcomponents.sdk.SyncResponseV2
 import org.matrix.rustcomponents.sdk.SyncSettingsV2
 import org.matrix.rustcomponents.sdk.TaskHandle
+import org.matrix.rustcomponents.sdk.StateEventContent
 import org.matrix.rustcomponents.sdk.TimelineEventContent
 import org.matrix.rustcomponents.sdk.TimelineItemContent
 import org.matrix.rustcomponents.sdk.VerificationState
@@ -1200,7 +1201,10 @@ class MatrixRepository(
 
         val body = when (val event = item.event) {
             is NotificationEvent.Invite -> "Zaproszenie do rozmowy"
-            is NotificationEvent.Timeline -> bodyFor(event.event.content())
+            is NotificationEvent.Timeline -> {
+                val content = event.event.content()
+                if (isAddedToRoom(content, activeClient.userId())) "Dodaje Cię do rozmowy" else bodyFor(content)
+            }
         } ?: return null
 
         return ChatNotificationContent(roomId = roomId, eventId = eventId, senderName = senderName, roomName = roomName, body = body)
@@ -1291,6 +1295,14 @@ class MatrixRepository(
         is MessageType.Audio -> "🎤 Nagranie"
         is MessageType.Video -> "🎬 Wideo"
         else -> null
+    }
+
+    /** Our own invite, seen from a room we're already in: the homeserver accepts invites between
+     * Larpnet users at once (Synapse `auto_accept_invites`), so by the time the push is handled
+     * it's an ordinary state event, not [NotificationEvent.Invite]. */
+    private fun isAddedToRoom(content: TimelineEventContent, ownUserId: String): Boolean {
+        val member = (content as? TimelineEventContent.State)?.content as? StateEventContent.RoomMemberContent ?: return false
+        return member.userId == ownUserId && member.membershipState == MembershipState.Invite
     }
 
     private fun bodyFor(content: TimelineEventContent): String? {
