@@ -1,0 +1,33 @@
+name: Production
+
+# main -> Google Play production: releases the build that went through closed and open testing to
+# everyone, once Google's review passes. Nothing is built here, see release.yml.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['.github/**', 'scripts/**', '**.md']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Move the tested build to production
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          ./scripts/check-whatsnew.sh
+          pip install -q google-auth==2.* requests==2.*
+          python3 scripts/play_promote.py production

@@ -2,7 +2,7 @@ name: What's new check
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, main]
 
 permissions:
   contents: read
