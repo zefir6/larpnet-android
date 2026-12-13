@@ -1,2 +1,2 @@
-Co nowego w 0.54.0:
-- Czat: osoby z Larpnetu od razu są w rozmowie, bez czekania na przyjęcie zaproszenia. Powiadomienie mówi, kto Cię dodaje
+Co nowego w 0.55.0:
+- Zakładka Larpnet ma widoki: „Larpnet” (wpisy rozpoczęte na Larpnecie), „Wszystko” (także odpowiedzi osób z Larpnetu na wpisy spoza Larpnetu) i Twoje własne. Własny widok tworzysz przyciskiem „+”, jako kanał w ustawieniach strony (tagi, słowa, osoby, media)

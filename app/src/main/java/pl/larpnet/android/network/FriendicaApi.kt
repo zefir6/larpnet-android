@@ -4,6 +4,7 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import pl.larpnet.android.data.model.Account
+import pl.larpnet.android.data.model.LarpnetSubviews
 import pl.larpnet.android.data.model.ProfileDetails
 import pl.larpnet.android.data.model.Circle
 import pl.larpnet.android.data.model.Conversation
@@ -203,7 +204,12 @@ interface FriendicaApi {
         @Query("since_id") sinceId: String? = null,
         @Query("limit") limit: Int = 40,
         @Query("local") local: Boolean? = null,
+        @Query("larpnet_subview") larpnetSubview: String? = null,
     ): Response<List<Status>>
+
+    /** Larpnet: the user's own subviews of the Larpnet tab, their channels (`LarpnetSubviews.php`). */
+    @GET("api/v1/larpnet/subviews")
+    suspend fun larpnetSubviews(): LarpnetSubviews
 
     @GET("api/v1/timelines/tag/{hashtag}")
     suspend fun tagTimeline(

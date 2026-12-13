@@ -31,6 +31,9 @@
     <string name="directory_empty">Brak użytkowników</string>
 
     <!-- Timeline -->
+    <string name="subview_larpnet">Larpnet</string>
+    <string name="subview_all">Wszystko</string>
+    <string name="subview_add">Własny widok</string>
     <string name="timeline_empty">Brak wpisów</string>
     <string name="timeline_new_posts">Nowe wpisy (%1$d)</string>
     <string name="timeline_load_more">Załaduj więcej</string>
