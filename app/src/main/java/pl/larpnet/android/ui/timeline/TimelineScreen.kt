@@ -131,6 +131,17 @@ fun TimelineScreen(
         modifier = Modifier.fillMaxSize().padding(padding),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (kind is TimelineKind.Local) {
+                SubviewRow(
+                    selected = state.subview,
+                    channels = state.channels,
+                    manageUrl = state.manageChannelsUrl,
+                    onSelect = { subview ->
+                        viewModel.selectSubview(subview)
+                        scope.launch { listState.scrollToItem(0) }
+                    },
+                )
+            }
             NewPostsBanner(
                 count = state.pendingNewCount,
                 onClick = {
