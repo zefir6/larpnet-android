@@ -10,6 +10,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import pl.larpnet.android.data.model.LarpnetChannel
+import pl.larpnet.android.data.model.LarpnetSubview
 import pl.larpnet.android.data.model.Status
 import pl.larpnet.android.data.repository.StatusRepository
 import pl.larpnet.android.data.repository.TimelineRepository
@@ -31,6 +33,10 @@ data class TimelineUiState(
     val pendingNewCount: Int = 0,
     val canLoadMore: Boolean = true,
     val excludedIds: Set<String> = emptySet(),
+    /** Larpnet tab only: the chosen subview ([LarpnetSubview]) and the user's own channels. */
+    val subview: String = LarpnetSubview.LARPNET,
+    val channels: List<LarpnetChannel> = emptyList(),
+    val manageChannelsUrl: String? = null,
 ) {
     /** [items] minus anything locally hidden/blocked on this device -- see LocalPostFilterStore.
      * Doesn't need a server-side blocked-accounts filter here: blocking an account server-side
@@ -62,9 +68,11 @@ class TimelineViewModel(
     private var nextMaxId: String? = null
     private var pendingNewItems: List<Status> = emptyList()
     private var pollJob: Job? = null
+    private var loadJob: Job? = null
 
     init {
         loadInitial()
+        loadSubviews()
         viewModelScope.launch {
             combine(hiddenPostsStore.ids, blockedPostsStore.ids) { hidden, blocked -> (hidden + blocked).toSet() }
                 .collect { excluded -> uiState = uiState.copy(excludedIds = excluded) }
@@ -73,13 +81,14 @@ class TimelineViewModel(
 
     private suspend fun fetchPage(maxId: String?) = when (val k = kind) {
         is TimelineKind.Home -> timelineRepository.home(maxId = maxId)
-        is TimelineKind.Local -> timelineRepository.public(maxId = maxId, local = true)
+        is TimelineKind.Local -> timelineRepository.public(maxId = maxId, local = true, subview = uiState.subview)
         is TimelineKind.Tag -> timelineRepository.tag(k.hashtag, maxId = maxId)
     }
 
     fun loadInitial() {
         uiState = uiState.copy(isLoading = true, error = null)
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             fetchPage(maxId = null).fold(
                 onSuccess = { page ->
                     nextMaxId = page.nextMaxId
@@ -98,7 +107,7 @@ class TimelineViewModel(
         if (uiState.isLoadingMore || !uiState.canLoadMore) return
         val cursor = nextMaxId ?: return
         uiState = uiState.copy(isLoadingMore = true)
-        viewModelScope.launch {
+        loadJob = viewModelScope.launch {
             fetchPage(maxId = cursor).fold(
                 onSuccess = { page ->
                     nextMaxId = page.nextMaxId
@@ -115,7 +124,9 @@ class TimelineViewModel(
 
     fun refresh() {
         uiState = uiState.copy(isRefreshing = true)
-        viewModelScope.launch {
+        loadSubviews()
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             fetchPage(maxId = null).fold(
                 onSuccess = { page ->
                     val existingIds = uiState.items.mapTo(mutableSetOf()) { it.id }
@@ -133,7 +144,9 @@ class TimelineViewModel(
         pollJob = viewModelScope.launch {
             while (isActive) {
                 delay(intervalMillis)
+                val subview = uiState.subview
                 fetchPage(maxId = null).onSuccess { page ->
+                    if (subview != uiState.subview) return@onSuccess
                     val existingIds = (uiState.items.map { it.id } + pendingNewItems.map { it.id }).toSet()
                     val fresh = page.items.filter { it.id !in existingIds }
                     if (fresh.isNotEmpty()) {
@@ -143,6 +156,38 @@ class TimelineViewModel(
                 }
             }
         }
+    }
+
+    /** Larpnet tab: the user's channels, refreshed on pull-to-refresh so one just made on the web shows up. */
+    private fun loadSubviews() {
+        if (kind !is TimelineKind.Local) return
+        viewModelScope.launch {
+            timelineRepository.larpnetSubviews().onSuccess { subviews ->
+                uiState = uiState.copy(channels = subviews.channels, manageChannelsUrl = subviews.manageUrl)
+                // The chosen channel was deleted on the web: back to the default
+                if (uiState.subview != LarpnetSubview.LARPNET && uiState.subview != LarpnetSubview.ALL &&
+                    subviews.channels.none { it.id == uiState.subview }
+                ) {
+                    selectSubview(LarpnetSubview.LARPNET)
+                }
+            }
+        }
+    }
+
+    fun selectSubview(subview: String) {
+        if (subview == uiState.subview) return
+        loadJob?.cancel()
+        nextMaxId = null
+        pendingNewItems = emptyList()
+        uiState = uiState.copy(
+            subview = subview,
+            items = emptyList(),
+            isLoadingMore = false,
+            isRefreshing = false,
+            pendingNewCount = 0,
+            canLoadMore = true,
+        )
+        loadInitial()
     }
 
     fun stopPolling() {
