@@ -131,6 +131,21 @@ fun TimelineScreen(
         modifier = Modifier.fillMaxSize().padding(padding),
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            if (kind is TimelineKind.Home && state.homeFiltersAvailable) {
+                HomeFilterRow(
+                    view = state.homeView,
+                    filter = state.filter,
+                    sections = state.filterSections,
+                    onSelectView = { view ->
+                        viewModel.selectHomeView(view)
+                        scope.launch { listState.scrollToItem(0) }
+                    },
+                    onSelectFilter = { filter ->
+                        viewModel.selectFilter(filter)
+                        scope.launch { listState.scrollToItem(0) }
+                    },
+                )
+            }
             if (kind is TimelineKind.Local) {
                 SubviewRow(
                     selected = state.subview,

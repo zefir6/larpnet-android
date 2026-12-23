@@ -207,6 +207,20 @@ interface FriendicaApi {
         @Query("larpnet_subview") larpnetSubview: String? = null,
     ): Response<List<Status>>
 
+    /** Larpnet: the home tab with the web /network filters (`LarpnetNetwork.php`), see [pl.larpnet.android.data.model.HomeView]. */
+    @GET("api/v1/larpnet/network")
+    suspend fun larpnetNetwork(
+        @Query("view") view: String,
+        @Query("filter") filter: String? = null,
+        @Query("max_id") maxId: String? = null,
+        @Query("since_id") sinceId: String? = null,
+        @Query("limit") limit: Int = 40,
+    ): Response<List<Status>>
+
+    /** Larpnet: the web /network sidebar for the home tab (`LarpnetNetwork.php`). */
+    @GET("api/v1/larpnet/network/filters")
+    suspend fun larpnetNetworkFilters(): pl.larpnet.android.data.model.NetworkFilters
+
     /** Larpnet: the user's own subviews of the Larpnet tab, their channels (`LarpnetSubviews.php`). */
     @GET("api/v1/larpnet/subviews")
     suspend fun larpnetSubviews(): LarpnetSubviews
