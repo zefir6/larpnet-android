@@ -1,2 +1,3 @@
-What's new in 0.55.0:
-- The Larpnet tab has views: "Larpnet" (posts started on Larpnet), "Everything" (also replies by Larpnet people to posts from outside Larpnet) and your own. Make your own with "+", as a channel in the website settings (tags, words, people, media)
+What's new in 0.56.0:
+- The home tab has the website's tabs: Latest activity, Latest posts, Latest creation, Personal, Bookmarked
+- "Filters" shows posts from one circle, group, page, channel, month, protocol, account type, saved search or folder only, like the website's sidebar
