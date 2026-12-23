@@ -134,14 +134,14 @@ fun TimelineScreen(
             if (kind is TimelineKind.Home && state.homeFiltersAvailable) {
                 HomeFilterRow(
                     view = state.homeView,
-                    circle = state.circle,
-                    circles = state.circles,
+                    filter = state.filter,
+                    sections = state.filterSections,
                     onSelectView = { view ->
                         viewModel.selectHomeView(view)
                         scope.launch { listState.scrollToItem(0) }
                     },
-                    onSelectCircle = { circle ->
-                        viewModel.selectCircle(circle)
+                    onSelectFilter = { filter ->
+                        viewModel.selectFilter(filter)
                         scope.launch { listState.scrollToItem(0) }
                     },
                 )

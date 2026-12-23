@@ -10,7 +10,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import pl.larpnet.android.data.model.Circle
+import pl.larpnet.android.data.model.NetworkFilter
+import pl.larpnet.android.data.model.NetworkFilterSection
 import pl.larpnet.android.data.model.HomeView
 import pl.larpnet.android.data.model.LarpnetChannel
 import pl.larpnet.android.data.model.LarpnetSubview
@@ -40,12 +41,12 @@ data class TimelineUiState(
     val subview: String = LarpnetSubview.LARPNET,
     val channels: List<LarpnetChannel> = emptyList(),
     val manageChannelsUrl: String? = null,
-    /** Home tab only: the web /network filters -- the view ([HomeView]) and an optional circle.
+    /** Home tab only: the web /network tabs ([HomeView]) and sidebar -- one sidebar [filter] at a time.
      * [homeFiltersAvailable] goes false on a server without `api/v1/larpnet/network`, which then
      * gets the plain home timeline and no filter row. */
     val homeView: String = HomeView.ACTIVITY,
-    val circle: String? = null,
-    val circles: List<Circle> = emptyList(),
+    val filter: NetworkFilter? = null,
+    val filterSections: List<NetworkFilterSection> = emptyList(),
     val homeFiltersAvailable: Boolean = true,
 ) {
     /** [items] minus anything locally hidden/blocked on this device -- see LocalPostFilterStore.
@@ -83,7 +84,7 @@ class TimelineViewModel(
     init {
         loadInitial()
         loadSubviews()
-        loadCircles()
+        loadFilters()
         viewModelScope.launch {
             combine(hiddenPostsStore.ids, blockedPostsStore.ids) { hidden, blocked -> (hidden + blocked).toSet() }
                 .collect { excluded -> uiState = uiState.copy(excludedIds = excluded) }
@@ -99,16 +100,16 @@ class TimelineViewModel(
     /** The filtered home tab; the plain home timeline on a server that doesn't have it yet (404). */
     private suspend fun fetchHome(maxId: String?): Result<pl.larpnet.android.network.Page<Status>> {
         if (!uiState.homeFiltersAvailable) return timelineRepository.home(maxId = maxId)
-        val result = timelineRepository.network(view = uiState.homeView, circle = uiState.circle, maxId = maxId)
+        val result = timelineRepository.network(view = uiState.homeView, filter = uiState.filter?.filter, maxId = maxId)
         val error = result.exceptionOrNull()
-        if (error is NetworkError.Http && error.status == 404 && uiState.circle == null) {
+        if (error is NetworkError.Http && error.status == 404 && uiState.filter == null) {
             uiState = uiState.copy(homeFiltersAvailable = false, homeView = HomeView.ACTIVITY)
             return timelineRepository.home(maxId = maxId)
         }
         if (error is NetworkError.Http && error.status == 404) {
-            // The circle was deleted on the web
-            uiState = uiState.copy(circle = null)
-            return timelineRepository.network(view = uiState.homeView, circle = null, maxId = maxId)
+            // The filter's circle, group, channel... is gone
+            uiState = uiState.copy(filter = null)
+            return timelineRepository.network(view = uiState.homeView, filter = null, maxId = maxId)
         }
         return result
     }
@@ -153,7 +154,7 @@ class TimelineViewModel(
     fun refresh() {
         uiState = uiState.copy(isRefreshing = true)
         loadSubviews()
-        loadCircles()
+        loadFilters()
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             fetchPage(maxId = null).fold(
@@ -186,9 +187,9 @@ class TimelineViewModel(
         pollJob = viewModelScope.launch {
             while (isActive) {
                 delay(intervalMillis)
-                val filter = Triple(uiState.subview, uiState.homeView, uiState.circle)
+                val filter = Triple(uiState.subview, uiState.homeView, uiState.filter)
                 fetchPage(maxId = null).onSuccess { page ->
-                    if (filter != Triple(uiState.subview, uiState.homeView, uiState.circle)) return@onSuccess
+                    if (filter != Triple(uiState.subview, uiState.homeView, uiState.filter)) return@onSuccess
                     val existingIds = (uiState.items.map { it.id } + pendingNewItems.map { it.id }).toSet()
                     val fresh = page.items.filter { it.id !in existingIds }
                     if (fresh.isNotEmpty()) {
@@ -216,13 +217,14 @@ class TimelineViewModel(
         }
     }
 
-    /** Home tab: the user's circles, refreshed on pull-to-refresh so one just made on the web shows up. */
-    private fun loadCircles() {
+    /** Home tab: the web sidebar, refreshed on pull-to-refresh so a circle or channel just made on the web shows up. */
+    private fun loadFilters() {
         if (kind !is TimelineKind.Home) return
         viewModelScope.launch {
-            timelineRepository.circles().onSuccess { circles ->
-                uiState = uiState.copy(circles = circles)
-                if (uiState.circle != null && circles.none { it.gid.toString() == uiState.circle }) selectCircle(null)
+            timelineRepository.networkFilters().onSuccess { filters ->
+                uiState = uiState.copy(filterSections = filters.sections)
+                val chosen = uiState.filter ?: return@onSuccess
+                if (filters.sections.none { section -> section.items.any { it.filter == chosen.filter } }) selectFilter(null)
             }
         }
     }
@@ -232,9 +234,9 @@ class TimelineViewModel(
         resetList { it.copy(homeView = view) }
     }
 
-    /** null: every contact. Choosing the chosen circle again goes back to every contact. */
-    fun selectCircle(circle: String?) {
-        resetList { it.copy(circle = if (circle == it.circle) null else circle) }
+    /** null: no sidebar filter. Choosing the chosen one again clears it. */
+    fun selectFilter(filter: NetworkFilter?) {
+        resetList { it.copy(filter = if (filter?.filter == it.filter?.filter) null else filter) }
     }
 
     fun selectSubview(subview: String) {

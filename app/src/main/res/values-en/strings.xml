@@ -37,7 +37,10 @@
     <string name="home_view_created">Latest creation</string>
     <string name="home_view_personal">Personal</string>
     <string name="home_view_bookmarked">Bookmarked</string>
-    <string name="home_circle_all">All contacts</string>
+    <string name="home_filters">Filters</string>
+    <string name="home_filter_none">No filter</string>
+    <string name="home_filter_clear">Clear filter</string>
+    <string name="home_filter_manage">Manage</string>
     <string name="timeline_empty">No posts yet</string>
     <string name="timeline_new_posts">New posts (%1$d)</string>
     <string name="timeline_load_more">Load more</string>

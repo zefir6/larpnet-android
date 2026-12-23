@@ -39,7 +39,10 @@
     <string name="home_view_created">Ostatnio utworzone</string>
     <string name="home_view_personal">Osobiste</string>
     <string name="home_view_bookmarked">W zakładkach</string>
-    <string name="home_circle_all">Wszystkie kontakty</string>
+    <string name="home_filters">Filtry</string>
+    <string name="home_filter_none">Bez filtra</string>
+    <string name="home_filter_clear">Usuń filtr</string>
+    <string name="home_filter_manage">Zarządzaj</string>
     <string name="timeline_empty">Brak wpisów</string>
     <string name="timeline_new_posts">Nowe wpisy (%1$d)</string>
     <string name="timeline_load_more">Załaduj więcej</string>
