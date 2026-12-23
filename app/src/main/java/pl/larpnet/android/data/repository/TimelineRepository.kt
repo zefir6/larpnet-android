@@ -1,5 +1,6 @@
 package pl.larpnet.android.data.repository
 
+import pl.larpnet.android.data.model.Circle
 import pl.larpnet.android.data.model.LarpnetSubviews
 import pl.larpnet.android.data.model.Status
 import pl.larpnet.android.network.FriendicaApi
@@ -12,6 +13,13 @@ class TimelineRepository(private val apiProvider: () -> FriendicaApi) {
     suspend fun home(maxId: String? = null, sinceId: String? = null): Result<Page<Status>> = safeApiCall {
         parseLinkHeader(apiProvider().homeTimeline(maxId = maxId, sinceId = sinceId))
     }
+
+    /** Home tab with a web /network filter: [view] from [pl.larpnet.android.data.model.HomeView], [circle] a circle id. */
+    suspend fun network(view: String, circle: String?, maxId: String? = null): Result<Page<Status>> = safeApiCall {
+        parseLinkHeader(apiProvider().larpnetNetwork(view = view, circle = circle, maxId = maxId))
+    }
+
+    suspend fun circles(): Result<List<Circle>> = safeApiCall { apiProvider().circles() }
 
     /** [subview]: see [pl.larpnet.android.data.model.LarpnetSubview], only used with [local]. */
     suspend fun public(

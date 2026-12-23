@@ -34,6 +34,12 @@
     <string name="subview_larpnet">Larpnet</string>
     <string name="subview_all">Wszystko</string>
     <string name="subview_add">Własny widok</string>
+    <string name="home_view_activity">Ostatnia aktywność</string>
+    <string name="home_view_received">Ostatnie wpisy</string>
+    <string name="home_view_created">Ostatnio utworzone</string>
+    <string name="home_view_personal">Osobiste</string>
+    <string name="home_view_bookmarked">W zakładkach</string>
+    <string name="home_circle_all">Wszystkie kontakty</string>
     <string name="timeline_empty">Brak wpisów</string>
     <string name="timeline_new_posts">Nowe wpisy (%1$d)</string>
     <string name="timeline_load_more">Załaduj więcej</string>

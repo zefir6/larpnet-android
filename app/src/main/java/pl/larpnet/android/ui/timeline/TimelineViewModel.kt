@@ -10,11 +10,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import pl.larpnet.android.data.model.Circle
+import pl.larpnet.android.data.model.HomeView
 import pl.larpnet.android.data.model.LarpnetChannel
 import pl.larpnet.android.data.model.LarpnetSubview
 import pl.larpnet.android.data.model.Status
 import pl.larpnet.android.data.repository.StatusRepository
 import pl.larpnet.android.data.repository.TimelineRepository
+import pl.larpnet.android.network.NetworkError
 import pl.larpnet.android.ui.moderation.LocalPostFilterStore
 
 sealed interface TimelineKind {
@@ -37,6 +40,13 @@ data class TimelineUiState(
     val subview: String = LarpnetSubview.LARPNET,
     val channels: List<LarpnetChannel> = emptyList(),
     val manageChannelsUrl: String? = null,
+    /** Home tab only: the web /network filters -- the view ([HomeView]) and an optional circle.
+     * [homeFiltersAvailable] goes false on a server without `api/v1/larpnet/network`, which then
+     * gets the plain home timeline and no filter row. */
+    val homeView: String = HomeView.ACTIVITY,
+    val circle: String? = null,
+    val circles: List<Circle> = emptyList(),
+    val homeFiltersAvailable: Boolean = true,
 ) {
     /** [items] minus anything locally hidden/blocked on this device -- see LocalPostFilterStore.
      * Doesn't need a server-side blocked-accounts filter here: blocking an account server-side
@@ -73,6 +83,7 @@ class TimelineViewModel(
     init {
         loadInitial()
         loadSubviews()
+        loadCircles()
         viewModelScope.launch {
             combine(hiddenPostsStore.ids, blockedPostsStore.ids) { hidden, blocked -> (hidden + blocked).toSet() }
                 .collect { excluded -> uiState = uiState.copy(excludedIds = excluded) }
@@ -80,9 +91,26 @@ class TimelineViewModel(
     }
 
     private suspend fun fetchPage(maxId: String?) = when (val k = kind) {
-        is TimelineKind.Home -> timelineRepository.home(maxId = maxId)
+        is TimelineKind.Home -> fetchHome(maxId)
         is TimelineKind.Local -> timelineRepository.public(maxId = maxId, local = true, subview = uiState.subview)
         is TimelineKind.Tag -> timelineRepository.tag(k.hashtag, maxId = maxId)
+    }
+
+    /** The filtered home tab; the plain home timeline on a server that doesn't have it yet (404). */
+    private suspend fun fetchHome(maxId: String?): Result<pl.larpnet.android.network.Page<Status>> {
+        if (!uiState.homeFiltersAvailable) return timelineRepository.home(maxId = maxId)
+        val result = timelineRepository.network(view = uiState.homeView, circle = uiState.circle, maxId = maxId)
+        val error = result.exceptionOrNull()
+        if (error is NetworkError.Http && error.status == 404 && uiState.circle == null) {
+            uiState = uiState.copy(homeFiltersAvailable = false, homeView = HomeView.ACTIVITY)
+            return timelineRepository.home(maxId = maxId)
+        }
+        if (error is NetworkError.Http && error.status == 404) {
+            // The circle was deleted on the web
+            uiState = uiState.copy(circle = null)
+            return timelineRepository.network(view = uiState.homeView, circle = null, maxId = maxId)
+        }
+        return result
     }
 
     fun loadInitial() {
@@ -125,10 +153,24 @@ class TimelineViewModel(
     fun refresh() {
         uiState = uiState.copy(isRefreshing = true)
         loadSubviews()
+        loadCircles()
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             fetchPage(maxId = null).fold(
                 onSuccess = { page ->
+                    if (kind is TimelineKind.Home && uiState.homeFiltersAvailable) {
+                        // Ordered by date, not id: a thread with a new comment moves up, so
+                        // start over instead of putting only unseen posts on top.
+                        nextMaxId = page.nextMaxId
+                        pendingNewItems = emptyList()
+                        uiState = uiState.copy(
+                            items = page.items,
+                            isRefreshing = false,
+                            pendingNewCount = 0,
+                            canLoadMore = page.nextMaxId != null,
+                        )
+                        return@fold
+                    }
                     val existingIds = uiState.items.mapTo(mutableSetOf()) { it.id }
                     val merged = page.items.filter { it.id !in existingIds } + uiState.items
                     pendingNewItems = emptyList()
@@ -144,9 +186,9 @@ class TimelineViewModel(
         pollJob = viewModelScope.launch {
             while (isActive) {
                 delay(intervalMillis)
-                val subview = uiState.subview
+                val filter = Triple(uiState.subview, uiState.homeView, uiState.circle)
                 fetchPage(maxId = null).onSuccess { page ->
-                    if (subview != uiState.subview) return@onSuccess
+                    if (filter != Triple(uiState.subview, uiState.homeView, uiState.circle)) return@onSuccess
                     val existingIds = (uiState.items.map { it.id } + pendingNewItems.map { it.id }).toSet()
                     val fresh = page.items.filter { it.id !in existingIds }
                     if (fresh.isNotEmpty()) {
@@ -174,13 +216,37 @@ class TimelineViewModel(
         }
     }
 
+    /** Home tab: the user's circles, refreshed on pull-to-refresh so one just made on the web shows up. */
+    private fun loadCircles() {
+        if (kind !is TimelineKind.Home) return
+        viewModelScope.launch {
+            timelineRepository.circles().onSuccess { circles ->
+                uiState = uiState.copy(circles = circles)
+                if (uiState.circle != null && circles.none { it.gid.toString() == uiState.circle }) selectCircle(null)
+            }
+        }
+    }
+
+    fun selectHomeView(view: String) {
+        if (view == uiState.homeView) return
+        resetList { it.copy(homeView = view) }
+    }
+
+    /** null: every contact. Choosing the chosen circle again goes back to every contact. */
+    fun selectCircle(circle: String?) {
+        resetList { it.copy(circle = if (circle == it.circle) null else circle) }
+    }
+
     fun selectSubview(subview: String) {
         if (subview == uiState.subview) return
+        resetList { it.copy(subview = subview) }
+    }
+
+    private fun resetList(change: (TimelineUiState) -> TimelineUiState) {
         loadJob?.cancel()
         nextMaxId = null
         pendingNewItems = emptyList()
-        uiState = uiState.copy(
-            subview = subview,
+        uiState = change(uiState).copy(
             items = emptyList(),
             isLoadingMore = false,
             isRefreshing = false,
