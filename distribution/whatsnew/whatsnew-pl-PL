@@ -1,2 +1,3 @@
-Co nowego w 0.55.0:
-- Zakładka Larpnet ma widoki: „Larpnet” (wpisy rozpoczęte na Larpnecie), „Wszystko” (także odpowiedzi osób z Larpnetu na wpisy spoza Larpnetu) i Twoje własne. Własny widok tworzysz przyciskiem „+”, jako kanał w ustawieniach strony (tagi, słowa, osoby, media)
+Co nowego w 0.56.0:
+- Strona główna ma zakładki jak na stronie: Ostatnia aktywność, Ostatnie wpisy, Ostatnio utworzone, Osobiste, W zakładkach
+- Przycisk „Filtry” pokazuje wpisy tylko z kręgu, grupy, strony, kanału, miesiąca, protokołu, typu konta, zapisanego wyszukiwania lub folderu — jak panel boczny na stronie
