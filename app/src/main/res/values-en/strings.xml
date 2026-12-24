@@ -6,6 +6,7 @@
     <string name="login_title">Log in to Larpnet</string>
     <string name="login_instance_label">Server address</string>
     <string name="login_button">Log in</string>
+    <string name="login_sso_hint">Have a Google or Apple account? Log in with it – if you don\'t have a Larpnet account yet, one is created right away.</string>
     <string name="login_error_invalid_url">Invalid server address</string>
     <string name="login_error_generic">Login failed. Please try again.</string>
     <string name="login_opening_browser">Opening browser…</string>
