@@ -1,9 +1,11 @@
 package pl.larpnet.android.network
 
+import kotlinx.serialization.Serializable
 import pl.larpnet.android.data.model.AppRegistration
 import pl.larpnet.android.data.model.TokenResponse
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
+import retrofit2.http.GET
 import retrofit2.http.POST
 
 /**
@@ -45,7 +47,14 @@ interface AuthApi {
         @Field("token") token: String,
     )
 
+    /** Google / Apple sign-in the server's web login offers (public, friendica-larpnet LarpnetSso). */
+    @GET("api/v1/larpnet/sso")
+    suspend fun ssoProviders(): SsoProviders
+
     companion object {
         const val OAUTH_SCOPES = "read write follow push"
     }
 }
+
+@Serializable
+data class SsoProviders(val providers: List<String> = emptyList())

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -40,7 +41,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
     val context = LocalContext.current
     val viewModel: LoginViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { LoginViewModel(appContainer.authRepository, appContainer.tokenStore) }
+            initializer { LoginViewModel(appContainer.authRepository, appContainer.tokenStore, appContainer::authApi) }
         },
     )
 
@@ -141,6 +142,23 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
                 .padding(top = 16.dp),
         ) {
             Text(stringResource(R.string.login_button))
+        }
+        val ssoHint = when {
+            "google" in viewModel.ssoProviders && "apple" in viewModel.ssoProviders -> R.string.login_sso_hint
+            "google" in viewModel.ssoProviders -> R.string.login_sso_hint_google
+            "apple" in viewModel.ssoProviders -> R.string.login_sso_hint_apple
+            else -> null
+        }
+        if (ssoHint != null) {
+            Text(
+                text = stringResource(ssoHint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+            )
         }
 
         Text(

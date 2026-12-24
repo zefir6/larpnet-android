@@ -8,6 +8,9 @@
     <string name="login_title">Zaloguj się do Larpnet</string>
     <string name="login_instance_label">Adres serwera</string>
     <string name="login_button">Zaloguj się</string>
+    <string name="login_sso_hint">Masz konto Google lub Apple? Zaloguj się nim – jeśli nie masz jeszcze konta na Larpnecie, założy się od razu.</string>
+    <string name="login_sso_hint_google">Masz konto Google? Zaloguj się nim – jeśli nie masz jeszcze konta na Larpnecie, założy się od razu.</string>
+    <string name="login_sso_hint_apple">Masz konto Apple? Zaloguj się nim – jeśli nie masz jeszcze konta na Larpnecie, założy się od razu.</string>
     <string name="login_error_invalid_url">Nieprawidłowy adres serwera</string>
     <string name="login_error_generic">Logowanie nie powiodło się. Spróbuj ponownie.</string>
     <string name="login_opening_browser">Otwieranie przeglądarki…</string>
