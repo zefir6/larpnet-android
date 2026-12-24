@@ -625,28 +625,51 @@ private fun ChatMessageBubble(
             ) {
                 message.reactions.forEach { reaction ->
                     val chipColor = if (reaction.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(chipColor)
-                            .then(
-                                if (reaction.mine) {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .clickable { onReact(message, reaction.key) }
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        Text(reaction.key, fontSize = 14.sp)
-                        if (reaction.count > 1) {
-                            Text(
-                                " ${reaction.count}",
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+                    var showWho by remember { mutableStateOf(false) }
+                    Box {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(chipColor)
+                                .then(
+                                    if (reaction.mine) {
+                                        Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                // Tap toggles yours; long press shows who reacted.
+                                .combinedClickable(
+                                    onClick = { onReact(message, reaction.key) },
+                                    onLongClick = { showWho = true },
+                                    onLongClickLabel = stringResource(R.string.chat_reaction_who),
+                                )
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(reaction.key, fontSize = 14.sp)
+                            if (reaction.count > 1) {
+                                Text(
+                                    " ${reaction.count}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
                         }
+                        DropdownMenu(expanded = showWho, onDismissRequest = { showWho = false }) {
+                            Text(
+                                reaction.key,
+                                fontSize = 24.sp,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
+                            val you = stringResource(R.string.chat_reaction_you)
+                            (if (reaction.mine) listOf(you) + reaction.others else reaction.others).forEach { name ->
+                                Text(
+                                    name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).widthIn(min = 120.dp, max = 260.dp),
+                                )
+                            }
+                    }
                     }
                 }
             }

@@ -228,6 +228,9 @@ class ChatTimelineHandle(
                     key = reaction.key,
                     count = reaction.senders.size,
                     mine = ownUserId != null && reaction.senders.any { it.senderId == ownUserId },
+                    others = reaction.senders.map { it.senderId }.distinct()
+                        .filter { it != ownUserId }
+                        .map { resolveDisplayName(it, null) },
                 )
             }
             val readyProfile = event.senderProfile as? ProfileDetails.Ready

@@ -457,6 +457,8 @@
     <string name="linked_ended">You\'re back on your own account: the group or page isn\'t available any more.</string>
     <string name="chat_reply">Reply</string>
     <string name="chat_copy">Copy</string>
+    <string name="chat_reaction_you">You</string>
+    <string name="chat_reaction_who">Who reacted</string>
     <string name="chat_replying_to">Replying to %1$s</string>
     <string name="chat_replying_to_self">Replying to yourself</string>
     <string name="chat_cancel_reply">Cancel reply</string>
