@@ -26,6 +26,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.LinkAnnotation
+import pl.larpnet.android.data.matrix.ChatLinks
+import pl.larpnet.android.data.matrix.ChatTextSegment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -744,17 +749,36 @@ private fun UndecryptableNote() {
     }
 }
 
-/** The body with @mentions in bold accent; a mention of a Larpnet account opens its profile. */
+/**
+ * The body with @mentions in bold accent (a mention of a Larpnet account opens its profile) and
+ * web addresses as underlined links that open in the browser (larpnet.pl ones in the app).
+ */
 @Composable
 private fun messageText(message: ChatMessage, repository: MatrixRepository, onOpenProfile: (String) -> Unit): AnnotatedString {
-    if (message.mentionLinks.isEmpty()) return AnnotatedString(message.body)
     val mentionStyle = SpanStyle(color = LarpnetAccent, fontWeight = FontWeight.SemiBold)
-    return remember(message.body, message.mentionLinks) {
+    val linkStyle = TextLinkStyles(
+        style = SpanStyle(
+            color = if (message.isOwn) Color.Unspecified else LarpnetAccent,
+            textDecoration = TextDecoration.Underline,
+        ),
+    )
+    return remember(message.body, message.mentionLinks, message.isOwn) {
         buildAnnotatedString {
-            for (segment in ChatMentions.split(message.body, message.mentionLinks)) {
+            fun appendWithLinks(text: String) {
+                for (part in ChatLinks.split(text)) {
+                    val url = part.url
+                    if (url == null) append(part.text) else withLink(LinkAnnotation.Url(url, linkStyle)) { append(part.text) }
+                }
+            }
+            val segments = if (message.mentionLinks.isEmpty()) {
+                listOf(ChatTextSegment(message.body))
+            } else {
+                ChatMentions.split(message.body, message.mentionLinks)
+            }
+            for (segment in segments) {
                 val userId = segment.userId
                 if (userId == null) {
-                    append(segment.text)
+                    appendWithLinks(segment.text)
                     continue
                 }
                 val nickname = repository.friendicaNickname(userId)
