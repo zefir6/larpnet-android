@@ -6,6 +6,9 @@
     <string name="login_title">Log in to Larpnet</string>
     <string name="login_instance_label">Server address</string>
     <string name="login_button">Log in</string>
+    <string name="login_sso_hint">Have a Google or Apple account? Log in with it – if you don\'t have a Larpnet account yet, one is created right away.</string>
+    <string name="login_sso_hint_google">Have a Google account? Log in with it – if you don\'t have a Larpnet account yet, one is created right away.</string>
+    <string name="login_sso_hint_apple">Have an Apple account? Log in with it – if you don\'t have a Larpnet account yet, one is created right away.</string>
     <string name="login_error_invalid_url">Invalid server address</string>
     <string name="login_error_generic">Login failed. Please try again.</string>
     <string name="login_opening_browser">Opening browser…</string>
@@ -180,6 +183,7 @@
     <string name="profile_followers">Followers</string>
     <string name="profile_following">Following</string>
     <string name="profile_posts">Posts</string>
+    <string name="profile_avatar_full">Show profile picture</string>
     <string name="profile_contacts_title">Contacts</string>
     <string name="profile_contacts_empty">Nobody here yet.</string>
     <string name="profile_contacts_hidden">Contacts hidden</string>
@@ -454,6 +458,8 @@
     <string name="linked_ended">You\'re back on your own account: the group or page isn\'t available any more.</string>
     <string name="chat_reply">Reply</string>
     <string name="chat_copy">Copy</string>
+    <string name="chat_reaction_you">You</string>
+    <string name="chat_reaction_who">Who reacted</string>
     <string name="chat_replying_to">Replying to %1$s</string>
     <string name="chat_replying_to_self">Replying to yourself</string>
     <string name="chat_cancel_reply">Cancel reply</string>

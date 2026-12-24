@@ -1,5 +1,12 @@
 package pl.larpnet.android.ui.profile
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import pl.larpnet.android.ui.common.MediaGalleryDialog
+import pl.larpnet.android.ui.common.GalleryContext
+import pl.larpnet.android.data.model.MediaAttachment
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -211,7 +218,22 @@ private fun ProfileHeader(
     }
 
     Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-        AvatarImage(url = avatarUrl, contentDescription = account.displayName, size = 72.dp)
+        // Tap: the profile picture full size (Friendica serves the original without the size
+        // segment, /photo/contact/<guid>), in the same viewer as post photos.
+        var showAvatar by remember { mutableStateOf(false) }
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .clickable(enabled = avatarUrl.isNotBlank(), onClickLabel = stringResource(R.string.profile_avatar_full)) { showAvatar = true },
+        ) {
+            AvatarImage(url = avatarUrl, contentDescription = account.displayName, size = 72.dp)
+        }
+        if (showAvatar) {
+            MediaGalleryDialog(
+                context = GalleryContext(listOf(MediaAttachment(id = "avatar", mediaType = "image", url = fullSizeAvatarUrl(avatarUrl))), 0),
+                onDismiss = { showAvatar = false },
+            )
+        }
         Text(
             text = account.displayName.ifBlank { account.username },
             style = MaterialTheme.typography.titleLarge,
@@ -325,3 +347,7 @@ private fun ProfileStat(count: Long, label: String, onClick: (() -> Unit)? = nul
         Text(text = label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Friendica's avatar URLs carry a pixel size (`/photo/contact/320/<guid>`); without it the
+ * server answers with the original picture. Other URLs are left as they are. */
+internal fun fullSizeAvatarUrl(url: String): String = url.replaceFirst(Regex("/photo/contact/\\d+/"), "/photo/contact/")

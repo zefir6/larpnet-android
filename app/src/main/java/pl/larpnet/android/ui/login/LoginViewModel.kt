@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
 import pl.larpnet.android.BuildConfig
 import pl.larpnet.android.data.auth.TokenStore
 import pl.larpnet.android.data.repository.AuthRepository
+import pl.larpnet.android.network.AuthApi
 
 sealed interface LoginUiState {
     data object Idle : LoginUiState
@@ -23,6 +24,7 @@ sealed interface LoginUiState {
 class LoginViewModel(
     private val authRepository: AuthRepository,
     private val tokenStore: TokenStore,
+    private val authApiFactory: (baseUrl: String) -> AuthApi,
 ) : ViewModel() {
 
     /**
@@ -38,6 +40,21 @@ class LoginViewModel(
 
     var uiState by mutableStateOf<LoginUiState>(LoginUiState.Idle)
         private set
+
+    /**
+     * "google" / "apple": what the server's web login offers, for the hint under the login
+     * button. Empty (no hint) until known, and when the server has none or can't be asked.
+     */
+    var ssoProviders by mutableStateOf<List<String>>(emptyList())
+        private set
+
+    init {
+        viewModelScope.launch {
+            ssoProviders = runCatching { authApiFactory(instanceUrl).ssoProviders().providers }
+                .getOrDefault(emptyList())
+                .filter { it == "google" || it == "apple" }
+        }
+    }
 
     // CSRF guard: the /oauth/authorize `state` param we sent, checked against the redirect's.
     private var pendingState: String? = null
