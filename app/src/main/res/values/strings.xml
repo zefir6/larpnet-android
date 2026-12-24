@@ -185,6 +185,7 @@
     <string name="profile_followers">Obserwujący</string>
     <string name="profile_following">Obserwowani</string>
     <string name="profile_posts">Wpisy</string>
+    <string name="profile_avatar_full">Pokaż zdjęcie profilowe</string>
     <string name="profile_contacts_title">Kontakty</string>
     <string name="profile_contacts_empty">Nikogo tu jeszcze nie ma.</string>
     <string name="profile_contacts_hidden">Kontakty ukryte</string>

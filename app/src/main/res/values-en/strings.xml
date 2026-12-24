@@ -183,6 +183,7 @@
     <string name="profile_followers">Followers</string>
     <string name="profile_following">Following</string>
     <string name="profile_posts">Posts</string>
+    <string name="profile_avatar_full">Show profile picture</string>
     <string name="profile_contacts_title">Contacts</string>
     <string name="profile_contacts_empty">Nobody here yet.</string>
     <string name="profile_contacts_hidden">Contacts hidden</string>
