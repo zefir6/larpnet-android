@@ -86,8 +86,11 @@ data class ChatMessage(
  * SDK is still fetching the original. */
 data class ChatReplyPreview(val eventId: String, val senderName: String?, val body: String)
 
-/** One emoji under a message: how many people used it and whether you did (tapping toggles yours). */
-data class ChatReaction(val key: String, val count: Int, val mine: Boolean)
+/**
+ * One emoji under a message: how many people used it and whether you did (tapping toggles yours).
+ * [others] are the display names of everyone else who used it, in order (long press shows them).
+ */
+data class ChatReaction(val key: String, val count: Int, val mine: Boolean, val others: List<String> = emptyList())
 
 /** An image message's media, display-ready -- loaded via [MatrixRepository.chatImage]. */
 data class ChatImage(

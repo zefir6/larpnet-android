@@ -1,3 +1,5 @@
-Co nowego w 0.57.0:
+Co nowego w 0.58.0:
+- Linki w wiadomościach na czacie można kliknąć: otwierają się w przeglądarce, a linki do Larpnetu w aplikacji
+- Przytrzymaj reakcję pod wiadomością na czacie, aby zobaczyć, kto ją dodał
+- Stuknij zdjęcie profilowe na profilu, aby zobaczyć je w pełnym rozmiarze
 - Logowanie przez Google i Apple: na stronie logowania wybierz „Zaloguj przez Google” lub „Zaloguj przez Apple”. Jeśli nie masz jeszcze konta na Larpnecie, wystarczy wybrać nazwę użytkownika
-- Na ekranie logowania podpowiedź, że można tak zalogować się i założyć konto
