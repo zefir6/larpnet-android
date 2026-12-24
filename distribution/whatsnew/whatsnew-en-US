@@ -1,3 +1,5 @@
-What's new in 0.57.0:
+What's new in 0.58.0:
+- Links in chat messages are clickable: they open in the browser, and Larpnet links in the app
+- Long-press a reaction under a chat message to see who added it
+- Tap the profile picture on a profile to see it full size
 - Sign in with Google and Apple: on the login page choose "Sign in with Google" or "Sign in with Apple". If you don't have a Larpnet account yet, just pick a username
-- The login screen now says you can log in and sign up this way

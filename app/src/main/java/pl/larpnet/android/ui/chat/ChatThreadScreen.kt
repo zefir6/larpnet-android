@@ -26,6 +26,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.LinkAnnotation
+import pl.larpnet.android.data.matrix.ChatLinks
+import pl.larpnet.android.data.matrix.ChatTextSegment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -620,28 +625,51 @@ private fun ChatMessageBubble(
             ) {
                 message.reactions.forEach { reaction ->
                     val chipColor = if (reaction.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(chipColor)
-                            .then(
-                                if (reaction.mine) {
-                                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-                                } else {
-                                    Modifier
-                                },
-                            )
-                            .clickable { onReact(message, reaction.key) }
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
-                    ) {
-                        Text(reaction.key, fontSize = 14.sp)
-                        if (reaction.count > 1) {
-                            Text(
-                                " ${reaction.count}",
-                                style = MaterialTheme.typography.labelSmall,
-                            )
+                    var showWho by remember { mutableStateOf(false) }
+                    Box {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(chipColor)
+                                .then(
+                                    if (reaction.mine) {
+                                        Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                // Tap toggles yours; long press shows who reacted.
+                                .combinedClickable(
+                                    onClick = { onReact(message, reaction.key) },
+                                    onLongClick = { showWho = true },
+                                    onLongClickLabel = stringResource(R.string.chat_reaction_who),
+                                )
+                                .padding(horizontal = 8.dp, vertical = 2.dp),
+                        ) {
+                            Text(reaction.key, fontSize = 14.sp)
+                            if (reaction.count > 1) {
+                                Text(
+                                    " ${reaction.count}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
                         }
+                        DropdownMenu(expanded = showWho, onDismissRequest = { showWho = false }) {
+                            Text(
+                                reaction.key,
+                                fontSize = 24.sp,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                            )
+                            val you = stringResource(R.string.chat_reaction_you)
+                            (if (reaction.mine) listOf(you) + reaction.others else reaction.others).forEach { name ->
+                                Text(
+                                    name,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).widthIn(min = 120.dp, max = 260.dp),
+                                )
+                            }
+                    }
                     }
                 }
             }
@@ -744,17 +772,36 @@ private fun UndecryptableNote() {
     }
 }
 
-/** The body with @mentions in bold accent; a mention of a Larpnet account opens its profile. */
+/**
+ * The body with @mentions in bold accent (a mention of a Larpnet account opens its profile) and
+ * web addresses as underlined links that open in the browser (larpnet.pl ones in the app).
+ */
 @Composable
 private fun messageText(message: ChatMessage, repository: MatrixRepository, onOpenProfile: (String) -> Unit): AnnotatedString {
-    if (message.mentionLinks.isEmpty()) return AnnotatedString(message.body)
     val mentionStyle = SpanStyle(color = LarpnetAccent, fontWeight = FontWeight.SemiBold)
-    return remember(message.body, message.mentionLinks) {
+    val linkStyle = TextLinkStyles(
+        style = SpanStyle(
+            color = if (message.isOwn) Color.Unspecified else LarpnetAccent,
+            textDecoration = TextDecoration.Underline,
+        ),
+    )
+    return remember(message.body, message.mentionLinks, message.isOwn) {
         buildAnnotatedString {
-            for (segment in ChatMentions.split(message.body, message.mentionLinks)) {
+            fun appendWithLinks(text: String) {
+                for (part in ChatLinks.split(text)) {
+                    val url = part.url
+                    if (url == null) append(part.text) else withLink(LinkAnnotation.Url(url, linkStyle)) { append(part.text) }
+                }
+            }
+            val segments = if (message.mentionLinks.isEmpty()) {
+                listOf(ChatTextSegment(message.body))
+            } else {
+                ChatMentions.split(message.body, message.mentionLinks)
+            }
+            for (segment in segments) {
                 val userId = segment.userId
                 if (userId == null) {
-                    append(segment.text)
+                    appendWithLinks(segment.text)
                     continue
                 }
                 val nickname = repository.friendicaNickname(userId)
