@@ -113,6 +113,7 @@ import pl.larpnet.android.ui.nav.NavigationLayoutStore
 import pl.larpnet.android.ui.nav.NotificationsBellAction
 import pl.larpnet.android.ui.nav.TopBarMenuButton
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 /**
  * The Mastodon-compatible API only exposes a handful of Friendica's web profile settings
@@ -304,6 +305,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .readableWidth()
                     .verticalScroll(rememberScrollState()),
             ) {
                 Row(
