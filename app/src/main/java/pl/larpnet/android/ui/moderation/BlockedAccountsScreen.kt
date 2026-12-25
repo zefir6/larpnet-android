@@ -38,6 +38,7 @@ import pl.larpnet.android.data.model.Account
 import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.ui.common.AvatarImage
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -87,7 +88,7 @@ fun BlockedAccountsScreen(onBack: () -> Unit) {
                 Text(stringResource(R.string.blocked_accounts_empty))
             }
 
-            else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(padding)) {
+            else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(padding).readableWidth()) {
                 items(state.accounts, key = { it.id }) { account ->
                     BlockedAccountRow(account = account, onUnblock = { viewModel.unblock(account) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

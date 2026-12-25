@@ -37,6 +37,7 @@ import pl.larpnet.android.domain.html.HtmlParser
 import pl.larpnet.android.ui.common.AvatarImage
 import pl.larpnet.android.ui.common.HtmlContent
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,7 +70,7 @@ fun FollowedThreadsScreen(onBack: () -> Unit, onOpenThread: (String) -> Unit) {
                 Text(stringResource(R.string.followed_threads_empty))
             }
 
-            else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
+            else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).readableWidth()) {
                 items(state.entries, key = { it.rootStatusId }) { entry ->
                     FollowedThreadRow(
                         entry = entry,

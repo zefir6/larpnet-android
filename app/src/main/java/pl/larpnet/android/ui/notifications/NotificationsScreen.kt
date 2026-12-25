@@ -50,6 +50,7 @@ import pl.larpnet.android.ui.common.RelativeTime
 import pl.larpnet.android.ui.nav.AppDestination
 import pl.larpnet.android.ui.nav.TopBarMenuButton
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -129,7 +130,7 @@ fun NotificationsScreen(
                     Text(stringResource(R.string.notifications_empty))
                 }
 
-                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().readableWidth()) {
                     items(state.items, key = { it.id }) { notification ->
                         NotificationRow(
                             notification = notification,
