@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -37,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -555,6 +554,7 @@ private fun ChatMessageBubble(
     onOpenProfile: (nickname: String) -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    var showReactions by remember { mutableStateOf(false) }
     val clipboard = LocalClipboardManager.current
     // Long-press: quick reactions, reply, copy. Only for messages the server already has.
     val longPress = Modifier.combinedClickable(onClick = {}, onLongClick = { menuOpen = true })
@@ -589,34 +589,27 @@ private fun ChatMessageBubble(
                     }
                 }
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                if (message.eventId != null) {
-                    Row(modifier = Modifier.padding(horizontal = 8.dp)) {
-                        QUICK_REACTIONS.forEach { key ->
-                            Text(
-                                text = key,
-                                fontSize = 24.sp,
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable { menuOpen = false; onReact(message, key) }
-                                    .padding(6.dp),
-                            )
-                        }
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.chat_reply)) },
-                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = null) },
-                        onClick = { menuOpen = false; onReply(message) },
-                    )
-                }
-                if (message.body.isNotBlank()) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.chat_copy)) },
-                        leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
-                        onClick = { menuOpen = false; clipboard.setText(AnnotatedString(message.body)) },
-                    )
-                }
-            }
+        }
+        if (menuOpen) {
+            ChatMessageActions(
+                isOwn = message.isOwn,
+                preview = message.body.ifBlank { if (message.image != null) "📷" else "" },
+                // Reacting and replying need a message the server already has.
+                quickReactions = if (message.eventId != null) QUICK_REACTIONS else emptyList(),
+                myReactions = message.reactions.filter { it.mine }.map { it.key }.toSet(),
+                onReact = { key -> menuOpen = false; onReact(message, key) },
+                onReply = if (message.eventId != null) {
+                    { menuOpen = false; onReply(message) }
+                } else {
+                    null
+                },
+                onCopy = if (message.body.isNotBlank()) {
+                    { menuOpen = false; clipboard.setText(AnnotatedString(message.body)) }
+                } else {
+                    null
+                },
+                onDismiss = { menuOpen = false },
+            )
         }
         if (message.reactions.isNotEmpty()) {
             FlowRow(
@@ -625,54 +618,45 @@ private fun ChatMessageBubble(
             ) {
                 message.reactions.forEach { reaction ->
                     val chipColor = if (reaction.mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
-                    var showWho by remember { mutableStateOf(false) }
-                    Box {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(chipColor)
-                                .then(
-                                    if (reaction.mine) {
-                                        Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
-                                    } else {
-                                        Modifier
-                                    },
-                                )
-                                // Tap toggles yours; long press shows who reacted.
-                                .combinedClickable(
-                                    onClick = { onReact(message, reaction.key) },
-                                    onLongClick = { showWho = true },
-                                    onLongClickLabel = stringResource(R.string.chat_reaction_who),
-                                )
-                                .padding(horizontal = 8.dp, vertical = 2.dp),
-                        ) {
-                            Text(reaction.key, fontSize = 14.sp)
-                            if (reaction.count > 1) {
-                                Text(
-                                    " ${reaction.count}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
-                            }
-                        }
-                        DropdownMenu(expanded = showWho, onDismissRequest = { showWho = false }) {
-                            Text(
-                                reaction.key,
-                                fontSize = 24.sp,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    val who = (if (reaction.mine) listOf(stringResource(R.string.chat_reaction_you)) else emptyList()) + reaction.others
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(chipColor)
+                            .then(
+                                if (reaction.mine) {
+                                    Modifier.border(1.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(50))
+                                } else {
+                                    Modifier
+                                },
                             )
-                            val you = stringResource(R.string.chat_reaction_you)
-                            (if (reaction.mine) listOf(you) + reaction.others else reaction.others).forEach { name ->
-                                Text(
-                                    name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp).widthIn(min = 120.dp, max = 260.dp),
-                                )
-                            }
-                    }
+                            // Tap: who reacted with what (Messenger). Reacting is on the message itself.
+                            .clickable(onClickLabel = stringResource(R.string.chat_reaction_who)) { showReactions = true }
+                            .semantics { contentDescription = "${reaction.key}: ${who.joinToString(", ")}" }
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(reaction.key, fontSize = 14.sp)
+                        if (reaction.count > 1) {
+                            Text(
+                                " ${reaction.count}",
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     }
                 }
             }
+        }
+        if (showReactions && message.reactions.isNotEmpty()) {
+            ChatReactionsSheet(
+                reactions = message.reactions,
+                onRemove = { key ->
+                    // Nothing left to show once your only reaction (and nobody else's) is gone.
+                    if (message.reactions.sumOf { (if (it.mine) 1 else 0) + it.others.size } <= 1) showReactions = false
+                    onReact(message, key)
+                },
+                onDismiss = { showReactions = false },
+            )
         }
         if (isLastInCluster) {
             Text(
