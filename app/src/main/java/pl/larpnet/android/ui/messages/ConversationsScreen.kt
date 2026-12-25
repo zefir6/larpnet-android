@@ -46,6 +46,7 @@ import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.ui.common.AvatarImage
 import pl.larpnet.android.ui.common.RelativeTime
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +114,7 @@ fun ConversationsScreen(
                     Text(stringResource(R.string.messages_empty))
                 }
 
-                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().readableWidth()) {
                     items(state.items, key = { it.id }) { conversation ->
                         ConversationRow(
                             conversation = conversation,

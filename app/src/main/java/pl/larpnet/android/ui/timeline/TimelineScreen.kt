@@ -46,6 +46,7 @@ import pl.larpnet.android.ui.nav.AppDestination
 import pl.larpnet.android.ui.nav.NotificationsBellAction
 import pl.larpnet.android.ui.nav.TopBarMenuButton
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -130,7 +131,8 @@ fun TimelineScreen(
         onRefresh = viewModel::refresh,
         modifier = Modifier.fillMaxSize().padding(padding),
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        // Chips, banner and posts share one readable column, so on a tablet they line up.
+        Column(modifier = Modifier.fillMaxSize().readableWidth()) {
             if (kind is TimelineKind.Home && state.homeFiltersAvailable) {
                 HomeFilterRow(
                     view = state.homeView,

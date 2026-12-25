@@ -45,6 +45,7 @@ import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.ui.common.AvatarImage
 import pl.larpnet.android.ui.search.SearchViewModel
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 /**
  * "New group": pick several people (ticks, not one tap = one 1:1 chat like the new-chat
@@ -135,7 +136,7 @@ fun NewGroupChatScreen(onBack: () -> Unit, onCreated: (roomId: String, name: Str
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(16.dp),
             )
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
+            LazyColumn(modifier = Modifier.fillMaxSize().readableWidth()) {
                 items(rows, key = { it.id }) { account ->
                     val ticked = selected.any { it.id == account.id }
                     Row(
