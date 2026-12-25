@@ -462,6 +462,8 @@
     <string name="chat_copy">Kopiuj</string>
     <string name="chat_reaction_you">Ty</string>
     <string name="chat_reaction_who">Kto zareagował</string>
+    <string name="chat_reactions_all">Wszystkie %1$d</string>
+    <string name="chat_reaction_tap_to_remove">Stuknij, aby usunąć</string>
     <string name="chat_replying_to">Odpowiadasz: %1$s</string>
     <string name="chat_replying_to_self">Odpowiadasz sobie</string>
     <string name="chat_cancel_reply">Anuluj odpowiedź</string>
