@@ -34,6 +34,8 @@ import kotlinx.coroutines.launch
 import pl.larpnet.android.R
 import pl.larpnet.android.data.repository.ApprovalCheck
 import pl.larpnet.android.di.rememberAppContainer
+import pl.larpnet.android.ui.common.readableWidth
+import pl.larpnet.android.ui.common.FormMaxWidth
 
 @Composable
 fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
@@ -93,6 +95,7 @@ fun LoginScreen(onLoggedIn: () -> Unit, onRegister: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .readableWidth(FormMaxWidth)
             .padding(24.dp),
         verticalArrangement = Arrangement.Center,
     ) {

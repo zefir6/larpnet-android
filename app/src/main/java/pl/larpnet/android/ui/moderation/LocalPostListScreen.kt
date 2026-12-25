@@ -31,6 +31,7 @@ import pl.larpnet.android.R
 import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
 import pl.larpnet.android.ui.timeline.StatusCard
+import pl.larpnet.android.ui.common.readableWidth
 
 /** Which local filter list this screen shows -- see [LocalPostFilterStore]. */
 enum class LocalPostListKind { HIDDEN, BLOCKED }
@@ -75,7 +76,7 @@ fun LocalPostListScreen(
                 Text(emptyText)
             }
 
-            else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
+            else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).readableWidth()) {
                 items(state.entries, key = { it.id }) { entry ->
                     if (entry.status != null) {
                         StatusCard(

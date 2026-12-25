@@ -56,6 +56,7 @@ import pl.larpnet.android.data.repository.LinkedAccountsRepository
 import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.network.InstanceUrl
 import pl.larpnet.android.ui.common.AvatarImage
+import pl.larpnet.android.ui.common.readableWidth
 
 /**
  * Settings -> "Grupy i strony": the person's groups and pages, acting as one of them, and
@@ -96,6 +97,7 @@ fun LinkedAccountsScreen(onBack: () -> Unit, onCreate: (isGroup: Boolean) -> Uni
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .readableWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -201,6 +203,7 @@ fun CreateLinkedAccountScreen(isGroup: Boolean, onBack: () -> Unit, onDone: () -
                 .padding(padding)
                 .fillMaxSize()
                 .imePadding()
+                .readableWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

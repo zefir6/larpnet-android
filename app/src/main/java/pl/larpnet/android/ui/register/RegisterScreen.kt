@@ -48,6 +48,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import pl.larpnet.android.R
 import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.network.InstanceUrl
+import pl.larpnet.android.ui.common.readableWidth
+import pl.larpnet.android.ui.common.FormMaxWidth
 
 /**
  * In-app account registration: form -> code from the email -> logged in (or "waits for
@@ -93,6 +95,7 @@ fun RegisterScreen(onBack: () -> Unit, onLoggedIn: () -> Unit, onLogIn: () -> Un
                 .padding(padding)
                 .fillMaxSize()
                 .imePadding()
+                .readableWidth(FormMaxWidth)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
