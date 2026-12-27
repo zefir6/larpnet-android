@@ -1,3 +1,4 @@
-What's new in 0.60.0:
+What's new in 0.60.1:
+- Fixed the app freezing ("Larpnet isn't responding") after leaving a chat conversation
 - Tablets: the menu sits at the side of the screen instead of the bottom bar, and posts, chat and settings stay in a readable column in the middle
 - The same on a phone turned sideways

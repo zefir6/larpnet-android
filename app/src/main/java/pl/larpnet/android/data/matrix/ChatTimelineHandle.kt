@@ -1,6 +1,8 @@
 package pl.larpnet.android.data.matrix
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -85,20 +87,30 @@ class ChatTimelineHandle(
      * start of the room's timeline -- not gated on checking [items] afterward, since
      * [TimelineListener.onUpdate] delivers diffs asynchronously (from the SDK's own worker
      * thread, per this class's own doc comment) and could still be racing this call. */
-    suspend fun loadInitialHistory() {
+    suspend fun loadInitialHistory(): Unit = sdk {
         repeat(3) {
             // A page that takes longer than this is given up on (the timeline keeps whatever
             // arrived); one stuck request used to hang the whole screen (tracker #21).
             val hitStart = withTimeoutOrNull(PAGE_TIMEOUT_MILLIS) {
                 runCatching { timeline.paginateBackwards(30u) }.getOrDefault(true)
             } ?: true
-            if (hitStart) return
+            if (hitStart) return@sdk
         }
     }
 
     private companion object {
         const val PAGE_TIMEOUT_MILLIS = 15_000L
     }
+
+    /** Every SDK call here runs on [Dispatchers.IO], never on the caller's (main) thread. The
+     * Rust futures wake their continuations synchronously from inside another call's poll; with
+     * both on `Dispatchers.Main.immediate` (viewModelScope), a [sendReadReceipt] poll resumed
+     * [loadInitialHistory]'s pagination inline on the same thread, which then blocked on a lock
+     * the outer poll held: a permanent main-thread deadlock ("Larpnet isn't responding" on
+     * leaving a conversation; seen on the emulator 2026-12-27). On IO the resumed coroutine is
+     * dispatched to another thread instead and just waits its turn. */
+    private suspend inline fun <T> sdk(crossinline block: suspend () -> T): T =
+        withContext(Dispatchers.IO) { block() }
 
     /**
      * Read receipt for [eventId] (the newest message on screen). An explicit event id rather
@@ -107,7 +119,7 @@ class ChatTimelineHandle(
      * nothing and the unread count never cleared (confirmed on the emulator, 2026-10-13).
      */
     suspend fun sendReadReceipt(eventId: String) {
-        timeline.sendReadReceipt(ReceiptType.READ, eventId)
+        sdk { timeline.sendReadReceipt(ReceiptType.READ, eventId) }
         onReadReceiptSent()
     }
 
@@ -115,12 +127,12 @@ class ChatTimelineHandle(
      * `m.mentions`, which is always set (intentional mentions), with [alsoMention] (the author of
      * the message replied to) added, as the web client and Element do. */
     suspend fun send(text: String, mentions: OutgoingMentions? = null) {
-        timeline.send(content(text, mentions, null))
+        sdk { timeline.send(content(text, mentions, null)) }
     }
 
     /** A reply to [eventId] (`m.in_reply_to`); other Matrix clients show it quoted too. */
     suspend fun sendReply(text: String, eventId: String, mentions: OutgoingMentions? = null, repliedToSender: String? = null) {
-        timeline.sendReply(content(text, mentions, repliedToSender), eventId).close()
+        sdk { timeline.sendReply(content(text, mentions, repliedToSender), eventId).close() }
     }
 
     private fun content(text: String, mentions: OutgoingMentions?, alsoMention: String?): RoomMessageEventContentWithoutRelation {
@@ -135,7 +147,7 @@ class ChatTimelineHandle(
 
     /** Adds [key] (an emoji) to the message, or takes yours back if you already reacted with it. */
     suspend fun toggleReaction(eventId: String, key: String) {
-        timeline.toggleReaction(EventOrTransactionId.EventId(eventId), key)
+        sdk { timeline.toggleReaction(EventOrTransactionId.EventId(eventId), key) }
     }
 
     /** Sends an already-encoded JPEG as `m.image`. The SDK uploads it (encrypted, in an
@@ -151,7 +163,7 @@ class ChatTimelineHandle(
             caption = null, formattedCaption = null, mentions = null, inReplyTo = null,
         )
         try {
-            timeline.sendImage(params, null, info).use { it.join() }
+            sdk { timeline.sendImage(params, null, info).use { it.join() } }
         } finally {
             info.destroy()
         }
