@@ -13,7 +13,11 @@ import androidx.compose.foundation.background
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -27,6 +31,9 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -77,6 +84,7 @@ import pl.larpnet.android.ui.chat.NewGroupChatScreen
 import pl.larpnet.android.ui.chat.ChatThreadScreen
 import pl.larpnet.android.ui.chat.ChatThreadTarget
 import pl.larpnet.android.ui.common.UpdateBanner
+import pl.larpnet.android.ui.common.isWideLayout
 import pl.larpnet.android.ui.groups.ActingAsBanner
 import pl.larpnet.android.ui.groups.CreateLinkedAccountScreen
 import pl.larpnet.android.ui.groups.LinkedAccountsScreen
@@ -455,6 +463,13 @@ fun LarpnetNavGraph(
     val onOpenDestination: (AppDestination) -> Unit = { navController.navigateToDestination(it) }
     val onOpenNotifications: () -> Unit = { navController.navigateToDestination(AppDestination.NOTIFICATIONS) }
 
+    // Tablet layout: a navigation rail on the left instead of the bottom bar, on every screen
+    // once logged in, with the write button at its top.
+    val wideLayout = isWideLayout()
+    val showRail = wideLayout && currentRoute != null && currentRoute != Routes.LOGIN && currentRoute != Routes.REGISTER
+    val showComposeButton = currentRoute == Routes.HOME || currentRoute == Routes.LOCAL
+    val onCompose: () -> Unit = { navController.navigate(composeRoute()) }
+
     // No insets of its own: every screen's Scaffold/TopAppBar handles the status bar itself.
     // With the default insets this Scaffold padded the status bar AND each screen's TopAppBar
     // added it again, so the purple bar was ~40dp too tall with a blank band above it.
@@ -463,22 +478,13 @@ fun LarpnetNavGraph(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            if (currentRoute in topLevelRoutes) {
+            if (!wideLayout && currentRoute in topLevelRoutes) {
                 NavigationBar {
                     bottomBarOrder.forEach { destination ->
                         NavigationBarItem(
                             selected = currentRoute == destination.route,
                             onClick = { onOpenDestination(destination) },
-                            icon = {
-                                // Chat shows how many conversations have unread messages.
-                                if (destination == AppDestination.CHAT && chatUnreadCount > 0) {
-                                    BadgedBox(badge = { Badge { Text(if (chatUnreadCount > 99) "99+" else chatUnreadCount.toString()) } }) {
-                                        Icon(destination.icon, contentDescription = null)
-                                    }
-                                } else {
-                                    Icon(destination.icon, contentDescription = null)
-                                }
-                            },
+                            icon = { DestinationIcon(destination, chatUnreadCount) },
                             label = { NavBarLabel(stringResource(destination.labelRes)) },
                         )
                     }
@@ -494,14 +500,51 @@ fun LarpnetNavGraph(
             }
         },
         floatingActionButton = {
-            if (currentRoute == Routes.HOME || currentRoute == Routes.LOCAL) {
-                FloatingActionButton(onClick = { navController.navigate(composeRoute()) }) {
+            // On a tablet the write button sits at the top of the rail instead.
+            if (showComposeButton && !showRail) {
+                FloatingActionButton(onClick = onCompose) {
                     Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.compose_title_new))
                 }
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
+        Row(modifier = Modifier.padding(padding).consumeWindowInsets(padding)) {
+        if (showRail) {
+            NavigationRail(
+                // Same tint as the phone's bottom bar.
+                containerColor = NavigationBarDefaults.containerColor,
+                header = {
+                    if (showComposeButton) {
+                        FloatingActionButton(onClick = onCompose) {
+                            Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.compose_title_new))
+                        }
+                    }
+                },
+            ) {
+                // Same destinations, in the same order, as the phone's bottom bar, kept on every
+                // screen (not only the top-level ones) so the content never jumps sideways.
+                bottomBarOrder.forEach { destination ->
+                    NavigationRailItem(
+                        selected = currentRoute == destination.route,
+                        onClick = { onOpenDestination(destination) },
+                        icon = { DestinationIcon(destination, chatUnreadCount) },
+                        label = { NavBarLabel(stringResource(destination.labelRes)) },
+                    )
+                }
+                NavigationRailItem(
+                    selected = currentRoute == Routes.MORE,
+                    onClick = { navController.navigateToTopLevel(Routes.MORE) },
+                    icon = { Icon(Icons.Filled.MoreHoriz, contentDescription = null) },
+                    label = { NavBarLabel(stringResource(R.string.nav_more)) },
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                // The rail already keeps clear of a display cutout or navigation bar on its side.
+                .then(if (showRail) Modifier.consumeWindowInsets(WindowInsets.systemBars.only(WindowInsetsSides.Start)) else Modifier),
+        ) {
             actingAs?.let { acting ->
                 ActingAsBanner(
                     account = acting,
@@ -926,7 +969,21 @@ fun LarpnetNavGraph(
             }
         }
         }
+        }
     }
+    }
+}
+
+/** A destination's icon in the bottom bar or rail; Chat shows how many conversations have unread
+ * messages. */
+@Composable
+private fun DestinationIcon(destination: AppDestination, chatUnreadCount: Int) {
+    if (destination == AppDestination.CHAT && chatUnreadCount > 0) {
+        BadgedBox(badge = { Badge { Text(if (chatUnreadCount > 99) "99+" else chatUnreadCount.toString()) } }) {
+            Icon(destination.icon, contentDescription = null)
+        }
+    } else {
+        Icon(destination.icon, contentDescription = null)
     }
 }
 

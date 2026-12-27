@@ -43,6 +43,7 @@ import pl.larpnet.android.ui.nav.AppDestination
 import pl.larpnet.android.ui.nav.NotificationsBellAction
 import pl.larpnet.android.ui.nav.TopBarMenuButton
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +81,7 @@ fun DirectoryScreen(
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).readableWidth()) {
             // Categories: everyone, your follows and followers, friends of friends, requests
             // (only when there are any), who you don't follow back.
             Row(

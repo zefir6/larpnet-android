@@ -38,6 +38,7 @@ import pl.larpnet.android.data.model.Account
 import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.ui.common.AccountRow
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 /**
  * [onSelectAccount], when set, replaces the default "tap opens profile" behavior -- used by the
@@ -83,7 +84,7 @@ fun SearchScreen(
             )
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize().padding(padding).readableWidth()) {
             OutlinedTextField(
                 value = state.query,
                 onValueChange = viewModel::onQueryChange,

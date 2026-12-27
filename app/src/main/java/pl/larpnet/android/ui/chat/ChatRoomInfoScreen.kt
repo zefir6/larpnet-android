@@ -43,6 +43,7 @@ import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.ui.common.CopyProfileLinkButton
 import pl.larpnet.android.ui.common.MatrixAvatarImage
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,7 +80,7 @@ fun ChatRoomInfoScreen(
             )
         },
     ) { padding ->
-        LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding)) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding).readableWidth()) {
             if (state.isGroup) {
                 item {
                     val context = androidx.compose.ui.platform.LocalContext.current

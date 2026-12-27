@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import pl.larpnet.android.R
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 /**
  * The bottom-right "More" tab's root -- everything not currently in the bottom bar or the
@@ -43,7 +44,7 @@ fun MoreScreen(
             )
         },
     ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding)) {
+        LazyColumn(modifier = Modifier.padding(padding).readableWidth()) {
             items(more, key = { it.name }) { destination ->
                 ListItem(
                     headlineContent = { Text(stringResource(destination.labelRes)) },

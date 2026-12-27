@@ -53,6 +53,7 @@ import pl.larpnet.android.di.rememberAppContainer
 import pl.larpnet.android.ui.common.AvatarCropDialog
 import pl.larpnet.android.ui.common.AvatarImage
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,6 +114,7 @@ fun EditProfileScreen(onBack: () -> Unit, onSaved: () -> Unit) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
+                    .readableWidth()
                     .padding(16.dp)
                     .verticalScroll(rememberScrollState()),
             ) {

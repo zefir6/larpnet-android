@@ -55,6 +55,7 @@ import pl.larpnet.android.ui.common.RelativeTime
 import pl.larpnet.android.ui.theme.LarpnetAccent
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
 import kotlinx.datetime.Instant
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,7 +117,7 @@ fun ChatScreen(
                     Text(stringResource(R.string.chat_empty))
                 }
 
-                else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                else -> LazyColumn(modifier = Modifier.fillMaxSize().readableWidth()) {
                     items(state.rooms, key = { it.id }) { room ->
                         ChatRoomRow(
                             room = room,

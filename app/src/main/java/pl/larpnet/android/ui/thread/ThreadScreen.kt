@@ -52,6 +52,7 @@ import pl.larpnet.android.ui.theme.LarpnetPageBackground
 import pl.larpnet.android.ui.theme.larpnetCard
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
 import pl.larpnet.android.ui.timeline.StatusCard
+import pl.larpnet.android.ui.common.readableWidth
 
 // Beyond this many levels, further nesting stops indenting further -- otherwise a long reply
 // chain squeezes the card down to nothing.
@@ -159,6 +160,7 @@ fun ThreadScreen(
             else -> Box(
                 modifier = Modifier
                     .padding(padding)
+                    .readableWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp)
                     .larpnetCard()
                     .clip(RoundedCornerShape(4.dp)),

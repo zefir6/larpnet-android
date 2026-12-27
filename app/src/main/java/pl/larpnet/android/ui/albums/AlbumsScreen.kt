@@ -44,6 +44,7 @@ import pl.larpnet.android.ui.nav.AppDestination
 import pl.larpnet.android.ui.nav.NotificationsBellAction
 import pl.larpnet.android.ui.nav.TopBarMenuButton
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,7 +100,7 @@ fun AlbumsScreen(
                 Text(stringResource(R.string.albums_empty))
             }
 
-            else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(padding)) {
+            else -> LazyColumn(modifier = Modifier.fillMaxSize().padding(padding).readableWidth()) {
                 items(state.albums, key = { it.name }) { album ->
                     AlbumRow(album = album, onClick = { onOpenAlbum(album.name) })
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

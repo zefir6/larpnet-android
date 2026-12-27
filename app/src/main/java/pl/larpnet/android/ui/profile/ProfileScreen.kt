@@ -61,6 +61,7 @@ import pl.larpnet.android.ui.moderation.PostModerationDialogs
 import pl.larpnet.android.ui.moderation.rememberPostModerationHost
 import pl.larpnet.android.ui.theme.larpnetTopAppBarColors
 import pl.larpnet.android.ui.timeline.StatusCard
+import pl.larpnet.android.ui.common.readableWidth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -167,7 +168,7 @@ fun ProfileScreen(
                 Text(state.error.orEmpty())
             }
 
-            else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(padding)) {
+            else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(padding).readableWidth()) {
                 item {
                     ProfileHeader(
                         state = state,
