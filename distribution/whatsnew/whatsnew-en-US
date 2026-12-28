@@ -1,3 +1,3 @@
-What's new in 0.60.0:
-- Tablets: the menu sits at the side of the screen instead of the bottom bar, and posts, chat and settings stay in a readable column in the middle
-- The same on a phone turned sideways
+What's new in 0.61.0:
+- The app uses your phone's language: Polish on a Polish phone, English for every other language (you can change it in Settings)
+- Chat notifications are in the app's language too
