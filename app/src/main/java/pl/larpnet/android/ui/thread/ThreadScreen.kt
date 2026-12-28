@@ -36,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -254,7 +255,7 @@ fun ThreadScreen(
                             }
                             if (renderItem.isCollapsed) {
                                 Text(
-                                    text = stringResource(R.string.thread_hidden_replies, renderItem.hiddenDescendantCount),
+                                    text = pluralStringResource(R.plurals.thread_hidden_replies, renderItem.hiddenDescendantCount, renderItem.hiddenDescendantCount),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier

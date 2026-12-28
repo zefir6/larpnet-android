@@ -82,6 +82,7 @@ import org.matrix.rustcomponents.sdk.TimelineItemContent
 import org.matrix.rustcomponents.sdk.VerificationState
 import org.matrix.rustcomponents.sdk.VerificationStateListener
 import pl.larpnet.android.BuildConfig
+import pl.larpnet.android.R
 import pl.larpnet.android.data.auth.ChatNameDisplay
 import pl.larpnet.android.data.auth.TokenStore
 import pl.larpnet.android.network.InstanceUrl
@@ -1118,7 +1119,7 @@ class MatrixRepository(
             appDisplayName = "Larpnet Android",
             deviceDisplayName = "Larpnet Android",
             profileTag = null,
-            lang = "pl",
+            lang = context.getString(R.string.push_language),
             append = false,
         )
     }
@@ -1195,15 +1196,15 @@ class MatrixRepository(
         if (stillEncrypted) {
             return ChatNotificationContent(
                 roomId = roomId, eventId = eventId, senderName = senderName, roomName = roomName,
-                body = "Nowa wiadomość", placeholder = true,
+                body = context.getString(R.string.chat_notification_fallback), placeholder = true,
             )
         }
 
         val body = when (val event = item.event) {
-            is NotificationEvent.Invite -> "Zaproszenie do rozmowy"
+            is NotificationEvent.Invite -> context.getString(R.string.chat_invite_pending)
             is NotificationEvent.Timeline -> {
                 val content = event.event.content()
-                if (isAddedToRoom(content, activeClient.userId())) "Dodaje Cię do rozmowy" else bodyFor(content)
+                if (isAddedToRoom(content, activeClient.userId())) context.getString(R.string.chat_notification_added) else bodyFor(content)
             }
         } ?: return null
 
@@ -1290,10 +1291,10 @@ class MatrixRepository(
 
     /** Label for a media message (push body and room-list preview), null for text-like ones. */
     private fun mediaLabel(messageType: MessageType): String? = when (messageType) {
-        is MessageType.Image -> "📷 Zdjęcie"
-        is MessageType.File -> "📎 Plik"
-        is MessageType.Audio -> "🎤 Nagranie"
-        is MessageType.Video -> "🎬 Wideo"
+        is MessageType.Image -> "📷 " + context.getString(R.string.chat_image)
+        is MessageType.File -> "📎 " + context.getString(R.string.chat_media_file)
+        is MessageType.Audio -> "🎤 " + context.getString(R.string.chat_media_audio)
+        is MessageType.Video -> "🎬 " + context.getString(R.string.chat_media_video)
         else -> null
     }
 
@@ -1310,7 +1311,7 @@ class MatrixRepository(
         return when (messageLike) {
             is MessageLikeEventContent.RoomMessage -> when (val messageType = messageLike.messageType) {
                 is MessageType.Text -> messageType.content.body
-                else -> mediaLabel(messageType) ?: "Nowa wiadomość"
+                else -> mediaLabel(messageType) ?: context.getString(R.string.chat_notification_fallback)
             }
             is MessageLikeEventContent.RoomEncrypted -> "🔒"
             else -> null
