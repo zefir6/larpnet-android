@@ -106,7 +106,7 @@ private fun ChooseBody(mode: RecoveryKeyMode, state: RecoveryKeyUiState, viewMod
         Text(stringResource(R.string.recovery_set_phrase))
     }
     if (state.isBusy) CircularProgressIndicator()
-    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    (state.errorRes?.let { stringResource(it) } ?: state.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (mode == RecoveryKeyMode.PRIVATE && !state.isBusy) {
         onSkip?.let { skip -> TextButton(onClick = skip) { Text(stringResource(R.string.dialog_cancel)) } }
     }
@@ -134,7 +134,7 @@ private fun RestoreBody(state: RecoveryKeyUiState, viewModel: RecoveryKeyViewMod
         placeholder = { Text(stringResource(R.string.recovery_key_hint)) },
         modifier = Modifier.fillMaxWidth(),
     )
-    state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+    (state.errorRes?.let { stringResource(it) } ?: state.error)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (state.isBusy) {
         CircularProgressIndicator()
     } else {

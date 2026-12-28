@@ -1,11 +1,13 @@
 package pl.larpnet.android.ui.chat
 
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.launch
+import pl.larpnet.android.R
 import pl.larpnet.android.data.matrix.MatrixRepository
 
 enum class RecoveryKeyMode { SETUP, RESET, RESTORE, PRIVATE }
@@ -17,6 +19,8 @@ data class RecoveryKeyUiState(
     val passphraseInput: String = "",
     val restoreInput: String = "",
     val error: String? = null,
+    /** A fixed message, shown in the app's language; wins over [error]. */
+    @StringRes val errorRes: Int? = null,
 )
 
 /**
@@ -69,9 +73,9 @@ class RecoveryKeyViewModel(
                     // failure here just means the next session retries; history is already readable.
                     runCatching { repository.ensureEncryption() }
                 }
-                uiState = uiState.copy(isBusy = false, restoreSucceeded = true, error = null)
+                uiState = uiState.copy(isBusy = false, restoreSucceeded = true, error = null, errorRes = null)
             } catch (e: Exception) {
-                uiState = uiState.copy(isBusy = false, error = "Nieprawidłowy klucz lub fraza.")
+                uiState = uiState.copy(isBusy = false, error = null, errorRes = R.string.recovery_key_invalid)
             }
         }
     }
@@ -86,11 +90,11 @@ class RecoveryKeyViewModel(
                     RecoveryKeyMode.PRIVATE -> repository.switchToPrivate(passphrase)
                     RecoveryKeyMode.RESTORE -> return@launch
                 }
-                uiState = uiState.copy(isBusy = false, recoveryKey = key, error = null)
+                uiState = uiState.copy(isBusy = false, recoveryKey = key, error = null, errorRes = null)
             } catch (e: MatrixRepository.DeviceLockedException) {
-                uiState = uiState.copy(isBusy = false, error = "Najpierw odblokuj historię czatu na tym urządzeniu.")
+                uiState = uiState.copy(isBusy = false, error = null, errorRes = R.string.encryption_device_locked)
             } catch (e: Exception) {
-                uiState = uiState.copy(isBusy = false, error = e.message)
+                uiState = uiState.copy(isBusy = false, error = e.message, errorRes = null)
             }
         }
     }

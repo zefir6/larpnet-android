@@ -52,6 +52,15 @@ blocking, HTML-parser block/inline handling, OAuth back-stack/cancellation fixes
   by every timeline, the thread screen, and profile — action-row/icon changes there apply
   everywhere at once.
 
+## Languages
+
+`res/values/` is **English** (the fallback for every phone language but Polish) and
+`res/values-pl/` is Polish; `xml/locales_config.xml` lists both for the per-app language setting.
+Every new string goes into both files. Text shown to users never sits in Kotlin: notification
+bodies and errors use `context.getString()` or a `@StringRes` in the UI state. Registration sends
+the app's locale as Accept-Language, and the server keeps pl/en and turns anything else into
+English (friendica-larpnet `L10n::larpnetAcceptLanguage()`).
+
 ## Versioning
 
 `versionName` in `app/build.gradle.kts` is bumped by hand on every PR that ships a change:

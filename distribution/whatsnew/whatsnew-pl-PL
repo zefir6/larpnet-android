@@ -1,3 +1,3 @@
-Co nowego w 0.60.0:
-- Tablety: menu z boku ekranu zamiast paska na dole, a posty, czat i ustawienia w wygodnej do czytania kolumnie pośrodku
-- To samo w telefonie obróconym poziomo
+Co nowego w 0.61.0:
+- Aplikacja jest w języku telefonu: po polsku na polskim telefonie, po angielsku w każdym innym języku (zmienisz to w Ustawieniach)
+- Powiadomienia z czatu też w języku aplikacji
