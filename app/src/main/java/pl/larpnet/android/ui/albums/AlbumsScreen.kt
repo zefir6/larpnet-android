@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -120,7 +121,7 @@ private fun AlbumRow(album: FriendicaPhotoAlbum, onClick: () -> Unit) {
         Column(modifier = Modifier.padding(start = 16.dp).weight(1f)) {
             Text(album.name, style = MaterialTheme.typography.bodyLarge)
             Text(
-                stringResource(R.string.albums_photo_count, album.count),
+                pluralStringResource(R.plurals.albums_photo_count, album.count, album.count),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
